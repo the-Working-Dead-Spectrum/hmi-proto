@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#6C3CE1" />
+  <title>SongFinder - Monitoring Mode</title>
+  <link rel="manifest" href="data:application/json;base64,eyJuYW1lIjoiU29uZ0ZpbmRlciIsInNob3J0X25hbWUiOiJTb25nRmluZGVyIiwic3RhcnRfdXJsIjoiLiIsImRpc3BsYXkiOiJzdGFuZGFsb25lIiwiYmFja2dyb3VuZF9jb2xvciI6IiMxYTFhMmUiLCJ0aGVtZV9jb2xvciI6IiM2QzNDRTEiLCJpY29ucyI6W3sic3JjIjoiaWNvbi0xOTIucG5nIiwic2l6ZXMiOiIxOTJ4MTkyIiwidHlwZSI6ImltYWdlL3BuZyJ9XX0=" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --primary: #6C3CE1; --primary-dark: #5429C0; --primary-light: #8B5CF6;
+      --accent: #F472B6; --bg: #0f0f1e; --bg-card: #1a1a2e; --bg-card-hover: #232345;
+      --text: #EAEAEA; --text-muted: #9CA3AF; --success: #34D399; --error: #F87171;
+      --warning: #FBBF24; --radius: 16px; --radius-sm: 10px;
+      --shadow: 0 8px 32px rgba(0,0,0,.5); --transition: .3s cubic-bezier(.4,0,.2,1);
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg); color: var(--text); min-height: 100dvh;
+      display: flex; flex-direction: column; align-items: center; padding: 1rem;
+      background-image: radial-gradient(circle at 20% 0%, rgba(108,60,225,.15), transparent 50%),
+                        radial-gradient(circle at 80% 100%, rgba(244,114,182,.1), transparent 50%);
+    }
+    .login-container { width: 100%; max-width: 400px; margin: 2rem auto; animation: fadeIn .3s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .login-card { background: var(--bg-card); border-radius: var(--radius); padding: 2rem; box-shadow: var(--shadow); border: 1px solid rgba(255,255,255,.06); }
+    .login-logo { text-align: center; margin-bottom: 1.5rem; }
+    .login-logo h1 { font-size: 1.8rem; background: linear-gradient(135deg, var(--primary-light), var(--accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .login-logo p { color: var(--text-muted); font-size: .9rem; margin-top: .3rem; }
+    .form-group { margin-bottom: 1rem; }
+    .form-group label { display: block; font-size: .85rem; color: var(--text-muted); margin-bottom: .4rem; }
+    .form-group input { width: 100%; padding: .8rem 1rem; border-radius: var(--radius-sm); border: 1px solid rgba(255,255,255,.1); background: rgba(0,0,0,.3); color: var(--text); font-size: 1rem; outline: none; transition: border-color var(--transition); }
+    .form-group input:focus { border-color: var(--primary-light); }
+    .btn-login { width: 100%; padding: 1rem; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; border: none; border-radius: var(--radius-sm); font-size: 1rem; font-weight: 600; cursor: pointer; transition: all var(--transition); margin-top: .5rem; }
+    .btn-login:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(108,60,225,.4); }
+    .btn-login:disabled { opacity: .6; cursor: not-allowed; }
+    header { text-align: center; padding: 1rem; width: 100%; max-width: 700px; }
+    header h1 { font-size: clamp(1.5rem, 5vw, 2rem); background: linear-gradient(135deg, var(--primary-light), var(--accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: .2rem; }
+    header p { color: var(--text-muted); font-size: .85rem; }
+    .top-bar { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .5rem; font-size: .8rem; }
+    .user-badge { display: flex; align-items: center; gap: .5rem; }
+    .user-avatar { width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), var(--accent)); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: .8rem; }
+    .btn-logout { background: none; border: 1px solid rgba(255,255,255,.2); color: var(--text-muted); padding: .2rem .6rem; border-radius: 20px; font-size: .75rem; cursor: pointer; }
+    .status-bar { display: flex; align-items: center; justify-content: center; gap: .6rem; padding: .4rem .8rem; background: rgba(0,0,0,.3); border-radius: 20px; font-size: .8rem; flex-wrap: wrap; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); animation: pulse 2s infinite; flex-shrink: 0; }
+    .status-dot.offline { background: var(--text-muted); animation: none; }
+    .status-dot.warning { background: var(--warning); }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
+    main { width: 100%; max-width: 700px; display: flex; flex-direction: column; gap: 1rem; padding-bottom: 2rem; }
+    .card { background: var(--bg-card); border-radius: var(--radius); padding: 1.2rem; box-shadow: var(--shadow); border: 1px solid rgba(255,255,255,.06); }
+    .card-title { font-size: .95rem; font-weight: 600; margin-bottom: .8rem; display: flex; align-items: center; gap: .5rem; }
+    .settings-grid { display: grid; gap: .6rem; }
+    .settings-grid label { font-size: .8rem; color: var(--text-muted); display: flex; flex-direction: column; gap: .3rem; }
+    .settings-grid input { background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.1); border-radius: var(--radius-sm); padding: .6rem .8rem; color: var(--text); font-size: .9rem; outline: none; }
+    .monitoring-hero {
+      background: linear-gradient(145deg, rgba(108,60,225,.2), rgba(244,114,182,.08));
+      border: 1px solid rgba(139,92,246,.3); border-radius: var(--radius);
+      padding: 1.5rem; text-align: center; position: relative; overflow: hidden;
+    }
+    .monitoring-hero::before {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(circle at 50% 0%, rgba(139,92,246,.15), transparent 70%);
+    }
+    .state-badge {
+      display: inline-flex; align-items: center; gap: .4rem;
+      padding: .3rem .8rem; border-radius: 20px;
+      font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 1rem;
+    }
+    .state-badge.searching { background: rgba(251,191,36,.2); color: var(--warning); border: 1px solid rgba(251,191,36,.4); }
+    .state-badge.locked { background: rgba(52,211,153,.2); color: var(--success); border: 1px solid rgba(52,211,153,.4); }
+    .state-badge.transition { background: rgba(96,165,250,.2); color: #60A5FA; border: 1px solid rgba(96,165,250,.4); animation: pulse 1s infinite; }
+    .state-badge.idle { background: rgba(156,163,175,.2); color: var(--text-muted); border: 1px solid rgba(156,163,175,.4); }
+    .state-badge .pulse-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    .session-timer { font-size: 2rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text); margin-bottom: .3rem; letter-spacing: -1px; }
+    .session-label { font-size: .75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 1.2rem; }
+    .btn-monitor {
+      width: 100%; padding: 1.1rem; border: none; border-radius: var(--radius-sm);
+      font-size: 1.05rem; font-weight: 700; cursor: pointer; color: white;
+      transition: all var(--transition); display: flex; align-items: center; justify-content: center; gap: .6rem;
+    }
+    .btn-monitor.start { background: linear-gradient(135deg, var(--success), #059669); }
+    .btn-monitor.stop { background: linear-gradient(135deg, #EF4444, #DC2626); animation: pulse-record 1.5s infinite; }
+    .btn-monitor:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,.3); }
+    .btn-monitor:disabled { opacity: .5; cursor: not-allowed; animation: none; }
+    @keyframes pulse-record { 0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,.5); } 50% { box-shadow: 0 0 0 10px rgba(239,68,68,0); } }
+    .current-track {
+      background: linear-gradient(145deg, rgba(244,114,182,.12), rgba(108,60,225,.08));
+      border: 1px solid rgba(244,114,182,.25); border-radius: var(--radius);
+      padding: 1.3rem; animation: slideIn .4s ease;
+    }
+    @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .track-header { display: flex; gap: 1rem; align-items: flex-start; margin-bottom: 1rem; }
+    .track-cover {
+      width: 64px; height: 64px; border-radius: 12px;
+      background: linear-gradient(135deg, #4F46E5, #EC4899);
+      display: flex; align-items: center; justify-content: center; font-size: 1.8rem; flex-shrink: 0;
+    }
+    .track-info { flex: 1; min-width: 0; }
+    .track-title { font-size: 1.2rem; font-weight: 700; line-height: 1.2; margin-bottom: .2rem; word-break: break-word; }
+    .track-artist { color: var(--accent); font-size: .95rem; margin-bottom: .3rem; }
+    .match-badge { display: inline-block; background: var(--success); color: #064E3B; font-size: .7rem; font-weight: 700; padding: .15rem .5rem; border-radius: 12px; }
+    .track-meta { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: .8rem; }
+    .meta-chip { background: rgba(0,0,0,.25); padding: .35rem .6rem; border-radius: 12px; font-size: .75rem; }
+    .meta-chip .lbl { color: var(--text-muted); margin-right: .3rem; }
+    .track-elapsed { font-size: 1.4rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--primary-light); text-align: center; margin: .5rem 0; }
+    .track-elapsed-label { text-align: center; font-size: .7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: .8rem; }
+    .analysis-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: .8rem; }
+    .analysis-item { background: rgba(0,0,0,.25); padding: .7rem; border-radius: var(--radius-sm); }
+    .analysis-label { font-size: .7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: .4rem; display: flex; justify-content: space-between; }
+    .progress-bar { height: 6px; background: rgba(255,255,255,.08); border-radius: 3px; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 3px; transition: width .3s ease, background .3s ease; }
+    .progress-fill.good { background: linear-gradient(90deg, var(--success), #10B981); }
+    .progress-fill.warning { background: linear-gradient(90deg, var(--warning), #F59E0B); }
+    .progress-fill.danger { background: linear-gradient(90deg, var(--error), #DC2626); }
+    .waveform-container { height: 50px; margin-top: .8rem; background: rgba(0,0,0,.3); border-radius: var(--radius-sm); overflow: hidden; position: relative; }
+    .waveform-container canvas { width: 100%; height: 100%; display: block; }
+    .waveform-indicator { position: absolute; top: .4rem; right: .5rem; display: flex; align-items: center; gap: .3rem; font-size: .7rem; color: var(--error); font-weight: 600; }
+    .rec-dot { width: 6px; height: 6px; background: var(--error); border-radius: 50%; animation: pulse 1s infinite; }
+    .history-list { max-height: 300px; overflow-y: auto; }
+    .history-item {
+      display: grid; grid-template-columns: auto 1fr auto; gap: .7rem; padding: .6rem .5rem;
+      border-radius: var(--radius-sm); transition: background var(--transition);
+      border-bottom: 1px solid rgba(255,255,255,.04);
+    }
+    .history-item:hover { background: rgba(255,255,255,.03); }
+    .history-item:last-child { border-bottom: none; }
+    .history-time { font-size: .75rem; color: var(--text-muted); font-variant-numeric: tabular-nums; min-width: 44px; }
+    .history-info { min-width: 0; }
+    .history-title { font-weight: 600; font-size: .88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .history-artist { color: var(--accent); font-size: .75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .history-duration { font-size: .75rem; color: var(--text-muted); text-align: right; }
+    .history-method { font-size: .65rem; padding: .1rem .4rem; border-radius: 8px; background: rgba(139,92,246,.2); color: var(--primary-light); display: inline-block; margin-top: .2rem; }
+    .history-empty { text-align: center; padding: 2rem 1rem; color: var(--text-muted); font-size: .85rem; }
+    .sync-banner { display: flex; align-items: center; gap: .6rem; padding: .6rem .8rem; background: rgba(251,191,36,.1); border: 1px solid rgba(251,191,36,.25); border-radius: var(--radius-sm); font-size: .8rem; color: var(--warning); margin-bottom: .8rem; }
+    .sync-banner.ok { background: rgba(52,211,153,.1); border-color: rgba(52,211,153,.25); color: var(--success); }
+    .message { padding: .8rem 1rem; border-radius: var(--radius-sm); font-size: .88rem; margin-top: .5rem; display: flex; align-items: flex-start; gap: .5rem; }
+    .message.error { background: rgba(248,113,113,.12); border: 1px solid rgba(248,113,113,.25); color: var(--error); }
+    .message.info { background: rgba(96,165,250,.12); border: 1px solid rgba(96,165,250,.25); color: #60A5FA; }
+    .settings-toggle { margin-left: auto; background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: .9rem; padding: .2rem .5rem; }
+    .btn-export { width: 100%; padding: .7rem; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); color: var(--text); border-radius: var(--radius-sm); font-weight: 600; cursor: pointer; margin-top: .8rem; transition: all var(--transition); font-size: .9rem; }
+    .btn-export:hover { background: rgba(255,255,255,.1); }
+    @media (max-width: 480px) { .analysis-grid { grid-template-columns: 1fr; } .session-timer { font-size: 1.6rem; } }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div v-if="!isAuthenticated" class="login-container">
+      <div class="login-card">
+        <div class="login-logo">
+          <h1>SongFinder</h1>
+          <p>Hankes Music Intelligence System</p>
+        </div>
+        <form @submit.prevent="handleLogin">
+          <div class="form-group">
+            <label for="email">Email ou identifiant</label>
+            <input id="email" v-model="loginForm.email" type="text" placeholder="votre@email.com" required autocomplete="username" />
+          </div>
+          <div class="form-group">
+            <label for="password">Mot de passe</label>
+            <input id="password" v-model="loginForm.password" type="password" placeholder="********" required autocomplete="current-password" />
+          </div>
+          <button type="submit" class="btn-login" :disabled="loadingAuth">
+            <template v-if="loadingAuth">Connexion en cours...</template>
+            <template v-else>Se connecter</template>
+          </button>
+        </form>
+        <div v-if="authError" class="message error" style="margin-top:1rem;">
+          <span>Erreur:</span><div>{{ authError }}</div>
+        </div>
+      </div>
+    </div>
+
+    <template v-else>
+      <header>
+        <div class="top-bar">
+          <div class="user-badge">
+            <div class="user-avatar">{{ userInitials }}</div>
+            <span style="color: var(--text-muted); font-size: .8rem;">{{ userEmail }}</span>
+          </div>
+          <button class="btn-logout" @click="handleLogout">Déconnexion</button>
+        </div>
+        <h1>Monitoring Mode</h1>
+        <p>Détection automatique des musiques en continu</p>
+      </header>
+
+      <main>
+        <div class="card" v-if="!isMonitoring">
+          <div class="card-title">
+            <span>⚙️</span> Configuration
+            <button class="settings-toggle" @click="showSettings = !showSettings">{{ showSettings ? 'Cacher' : 'Afficher' }}</button>
+          </div>
+          <div v-if="showSettings" class="settings-grid">
+            <label>Établissement ID *
+              <input v-model="config.etablissementId" type="text" placeholder="UUID de l'établissement" />
+            </label>
+            <div class="message info" v-if="!config.etablissementId">L'identifiant d'établissement est requis pour démarrer.</div>
+          </div>
+        </div>
+
+        <div class="monitoring-hero">
+          <div class="state-badge" :class="monitorState">
+            <span class="pulse-dot"></span>
+            {{ monitorState === 'searching' ? 'RECHERCHE' : monitorState === 'locked' ? 'VERROUILLÉ' : monitorState === 'transition' ? 'ANALYSE EN COURS...' : 'INACTIF' }}
+          </div>
+          <div class="session-timer">{{ formatHMS(sessionDuration) }}</div>
+          <div class="session-label">Durée de la soirée</div>
+          <button class="btn-monitor" :class="isMonitoring ? 'stop' : 'start'" @click="toggleMonitoring" :disabled="!canToggleMonitoring">
+            <template v-if="!isMonitoring">▶ Démarrer le monitoring</template>
+            <template v-else>⏹ Arrêter la soirée</template>
+          </button>
+          <div class="status-bar" style="margin-top: 1rem;">
+            <span class="status-dot" :class="{ offline: !isOnline, warning: pendingSyncCount > 0 }"></span>
+            <span>{{ isOnline ? 'En ligne' : 'Hors ligne' }}</span>
+            <span v-if="pendingSyncCount > 0"> - {{ pendingSyncCount }} en attente</span>
+            <span v-if="isMonitoring"> - API: {{ apiCallCount }} req</span>
+          </div>
+        </div>
+
+        <div v-if="currentTrack" class="current-track">
+          <div class="track-header">
+            <div class="track-cover">🎵</div>
+            <div class="track-info">
+              <div class="track-title">{{ currentTrack.titre }}</div>
+              <div class="track-artist">{{ currentTrack.artiste }}</div>
+              <span class="match-badge">{{ (currentTrack.confidence * 100).toFixed(0) }}% match</span>
+            </div>
+          </div>
+          <div class="track-meta">
+            <div class="meta-chip" v-if="currentTrack.album"><span class="lbl">Album:</span>{{ currentTrack.album }}</div>
+            <div class="meta-chip" v-if="currentTrack.genre"><span class="lbl">Genre:</span>{{ currentTrack.genre }}</div>
+            <div class="meta-chip" v-if="currentTrack.label"><span class="lbl">Label:</span>{{ currentTrack.label }}</div>
+            <div class="meta-chip" v-if="currentTrack.isrc"><span class="lbl">ISRC:</span>{{ currentTrack.isrc }}</div>
+          </div>
+          <div class="track-elapsed">{{ formatHMS(currentTrackElapsed) }}</div>
+          <div class="track-elapsed-label">En cours depuis</div>
+          <div class="analysis-grid">
+            <div class="analysis-item">
+              <div class="analysis-label">
+                <span>Stabilité spectrale</span>
+                <span>{{ (spectralStability * 100).toFixed(0) }}%</span>
+              </div>
+              <div class="progress-bar">
+                <div class="progress-fill" :class="spectralStabilityClass" :style="{ width: (spectralStability * 100) + '%' }"></div>
+              </div>
+            </div>
+            <div class="analysis-item">
+              <div class="analysis-label">
+                <span>Requêtes API</span>
+                <span>{{ apiCallCount }}</span>
+              </div>
+              <div class="progress-bar">
+                <div class="progress-fill good" :style="{ width: '100%' }"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div v-if="isMonitoring" class="card" style="padding: .8rem;">
+          <div class="waveform-container">
+            <canvas ref="waveformCanvas"></canvas>
+            <div class="waveform-indicator"><span class="rec-dot"></span> LIVE</div>
+          </div>
+        </div>
+
+        <div v-if="pendingSyncCount > 0" class="sync-banner">
+          <span>⏳</span>
+          <div>{{ pendingSyncCount }} capture(s) en attente de synchronisation</div>
+        </div>
+        <div v-else-if="isMonitoring && isOnline" class="sync-banner ok">
+          <span>✅</span>
+          <div>Données synchronisées</div>
+        </div>
+
+        <div v-if="errorMessage" class="message error"><span>❌</span><div>{{ errorMessage }}</div></div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>📜</span> Historique
+            <span style="margin-left:auto; font-size:.8rem; color:var(--text-muted); font-weight:400;">{{ eveningHistory.length }} titre(s)</span>
+          </div>
+          <div v-if="eveningHistory.length === 0" class="history-empty">
+            Aucune musique détectée pour l'instant.<br/>
+            <span style="font-size:.75rem;">L'historique apparaîtra ici en temps réel.</span>
+          </div>
+          <div v-else class="history-list">
+            <div v-for="track in eveningHistory" :key="track.id" class="history-item">
+              <div class="history-time">{{ formatTime(track.detectedAt) }}</div>
+              <div class="history-info">
+                <div class="history-title">{{ track.titre }}</div>
+                <div class="history-artist">{{ track.artiste }}</div>
+                <span class="history-method">{{ track.detectionMethod === 'local_change' ? '🎯 Changement' : track.detectionMethod === 'search_change' ? '🔍 Changement' : track.detectionMethod === 'recheck_change' ? '🔄 Recheck' : '🎵 Initial' }}</span>
+              </div>
+              <div class="history-duration">
+                <div>{{ track.endedAt ? formatHMS(track.durationSeconds) : '▶ En cours' }}</div>
+                <div style="font-size:.65rem; color:var(--text-muted);">{{ track.synced ? '✓ Sync' : '⏳ Local' }}</div>
+              </div>
+            </div>
+          </div>
+          <button v-if="eveningHistory.length > 0" class="btn-export" @click="exportHistory">
+            📥 Exporter l'historique (JSON)
+          </button>
+        </div>
+      </main>
+    </template>
+  </div>
+
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <script>
+    const { createApp, ref, reactive, computed, onMounted, onUnmounted, nextTick } = Vue;
+
+    const formatHMS = (s) => {
+      if (!s || s < 0) s = 0;
+      s = Math.floor(s);
+      const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+      if (h > 0) return h + ':' + String(m).padStart(2,'0') + ':' + String(sec).padStart(2,'0');
+      return String(m).padStart(2,'0') + ':' + String(sec).padStart(2,'0');
+    };
+    const formatTime = (iso) => {
+      if (!iso) return '--:--';
+      return new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    };
+    const getInitials = (email) => {
+      if (!email) return '?';
+      const parts = email.split('@')[0].split(/[.\-_]/);
+      return parts.map(p => p[0] ? p[0].toUpperCase() : '').slice(0,2).join('') || '?';
+    };
+
+    const authStorage = {
+      getTokens: () => { try { const raw = localStorage.getItem('hmi_auth'); if (!raw) return null; const p = JSON.parse(raw); if (p.accessToken && p.expiresAt && Date.now() > p.expiresAt) return Object.assign({}, p, { expired: true }); return p; } catch(e) { return null; } },
+      setTokens: (tokens, ms) => { ms = ms || 15*60*1000; localStorage.setItem('hmi_auth', JSON.stringify({ accessToken: tokens.accessToken, refreshToken: tokens.refreshToken, user: tokens.user, expiresAt: Date.now() + ms })); },
+      clear: () => localStorage.removeItem('hmi_auth'),
+      getUser: () => { const t = authStorage.getTokens(); return t ? t.user : null; }
+    };
+    const eveningStorage = {
+      KEY: 'hmi_evening_session',
+      load: () => { try { const r = localStorage.getItem('hmi_evening_session'); return r ? JSON.parse(r) : null; } catch(e) { return null; } },
+      save: (s) => { try { localStorage.setItem('hmi_evening_session', JSON.stringify(s)); } catch(e) {} },
+      clear: () => localStorage.removeItem('hmi_evening_session')
+    };
+
+    // ===== SPECTRAL ANALYZER v4 =====
+    class SpectralAnalyzer {
+      constructor() {
+        this.bands = 32;
+        this.similarityThreshold = 0.96;
+        this.consecutiveRequired = 1;
+        this.spectrumHistory = [];
+        this.referenceSpectrum = null;
+        this.referenceEnergy = null;
+        this.lastSpectrum = null;
+        this.consecutiveLowSimilarity = 0;
+        this.maxHistorySize = 12;
+        this.referenceWindowSize = 6;
+        this.recentWindowSize = 2;
+        this.silenceThreshold = 0.025;
+        this.silenceFramesRequired = 4;
+        this.silenceFrames = 0;
+        this.changeThreshold = 42;
+        this.suspicionThreshold = 26;
+        this.sampleRate = 44100;
+        this.mfccCount = 13;
+        this.melBands = 26;
+        // FIX 1 : referenceZCR et referenceCentroid initialises dans le constructeur
+        this.referenceZCR = null;
+        this.referenceCentroid = null;
+      }
+
+      analyze(analyserNode) {
+        const dataArray = new Uint8Array(analyserNode.frequencyBinCount);
+        analyserNode.getByteFrequencyData(dataArray);
+        const result = new Float32Array(this.bands);
+        const binSize = Math.max(1, Math.floor(dataArray.length / this.bands));
+        let totalEnergy = 0;
+        for (let i = 0; i < dataArray.length; i++) totalEnergy += dataArray[i] / 255;
+        for (let i = 0; i < this.bands; i++) {
+          let sum = 0;
+          for (let j = 0; j < binSize; j++) {
+            const idx = i * binSize + j;
+            if (idx < dataArray.length) sum += dataArray[idx];
+          }
+          result[i] = sum / binSize / 255;
+        }
+        const sampleRate = analyserNode.context ? analyserNode.context.sampleRate : this.sampleRate;
+        const timeData = new Uint8Array(analyserNode.fftSize);
+        analyserNode.getByteTimeDomainData(timeData);
+        return {
+          spectrum: result,
+          energy: totalEnergy / dataArray.length,
+          flux: 0,
+          chroma: this.computeChromaFromFFT(dataArray, sampleRate),
+          mfcc: this.computeMFCCFromFFT(dataArray, sampleRate),
+          zcr: this.computeZCR(timeData),
+          centroid: this.computeSpectralCentroid(dataArray, sampleRate),
+          rolloff: this.computeSpectralRolloff(dataArray, sampleRate)
+        };
+      }
+
+      addSample(sample) {
+        const normalized = sample && sample.spectrum ? sample : { spectrum: sample, energy: this.calculateEnergy(sample), flux: 0 };
+        normalized.flux = this.lastSpectrum ? this.calculateSpectralFlux(this.lastSpectrum, normalized.spectrum) : 0;
+        if (normalized.energy < this.silenceThreshold) { this.silenceFrames++; } else { this.silenceFrames = 0; }
+        this.lastSpectrum = Float32Array.from(normalized.spectrum);
+        this.spectrumHistory.push(normalized);
+        if (this.spectrumHistory.length > this.maxHistorySize) this.spectrumHistory.shift();
+      }
+
+      getAverageMFCC(limit) {
+        if (this.spectrumHistory.length === 0) return null;
+        const w = this.spectrumHistory.slice(-(limit || this.referenceWindowSize));
+        if (!w[0].mfcc) return null;
+        const avg = new Float32Array(w[0].mfcc.length);
+        for (let i = 0; i < w.length; i++) { const m = w[i].mfcc; for (let j = 0; j < m.length; j++) avg[j] += m[j]; }
+        for (let k = 0; k < avg.length; k++) avg[k] /= w.length;
+        return avg;
+      }
+
+      getAverageChroma(limit) {
+        if (this.spectrumHistory.length === 0) return null;
+        const w = this.spectrumHistory.slice(-(limit || this.referenceWindowSize));
+        if (!w[0].chroma) return null;
+        const avg = new Float32Array(w[0].chroma.length);
+        for (let i = 0; i < w.length; i++) { const c = w[i].chroma; for (let j = 0; j < c.length; j++) avg[j] += c[j]; }
+        for (let k = 0; k < avg.length; k++) avg[k] /= w.length;
+        return avg;
+      }
+
+      getAverageSpectrum(limit) {
+        if (this.spectrumHistory.length === 0) return null;
+        const w = this.spectrumHistory.slice(-(limit || this.referenceWindowSize));
+        const avg = new Float32Array(w[0].spectrum.length);
+        for (let i = 0; i < w.length; i++) { const s = w[i].spectrum; for (let j = 0; j < s.length; j++) avg[j] += s[j]; }
+        for (let k = 0; k < avg.length; k++) avg[k] /= w.length;
+        return avg;
+      }
+
+      getAverageEnergy(limit) {
+        const w = this.spectrumHistory.slice(-(limit || this.referenceWindowSize));
+        if (w.length === 0) return null;
+        let sum = 0;
+        for (let i = 0; i < w.length; i++) sum += w[i].energy;
+        return sum / w.length;
+      }
+
+      // FIX 2 : getAverageField est la seule methode pour les champs scalaires
+      // averageField(window, field) est supprimee - on utilise getAverageField partout
+      getAverageField(field, limit) {
+        const w = this.spectrumHistory.slice(-(limit || this.referenceWindowSize));
+        if (w.length === 0 || w[0][field] === undefined) return null;
+        let sum = 0, count = 0;
+        for (let i = 0; i < w.length; i++) { if (w[i][field] !== undefined) { sum += w[i][field]; count++; } }
+        return count === 0 ? null : sum / count;
+      }
+
+      // FIX 2 (suite) : averageFieldWindow est une variante pour une fenetre deja extraite
+      // Utilisee dans checkForChange pour energy et flux (fenetre recentWindow)
+      averageFieldWindow(window, field) {
+        if (!window || window.length === 0) return 0;
+        let sum = 0;
+        for (let i = 0; i < window.length; i++) sum += window[i][field] || 0;
+        return sum / window.length;
+      }
+
+      getMedianSpectrum(limit) {
+        if (this.spectrumHistory.length === 0) return null;
+        const w = this.spectrumHistory.slice(-(limit || this.referenceWindowSize));
+        const len = w[0].spectrum.length;
+        const result = new Float32Array(len);
+        for (let i = 0; i < len; i++) {
+          const vals = w.map(s => s.spectrum[i]).sort((a, b) => a - b);
+          const mid = Math.floor(vals.length / 2);
+          result[i] = vals.length % 2 === 0 ? (vals[mid-1] + vals[mid]) / 2 : vals[mid];
+        }
+        return result;
+      }
+
+      getMedianMFCC(limit) {
+        if (this.spectrumHistory.length === 0) return null;
+        const w = this.spectrumHistory.slice(-(limit || this.referenceWindowSize));
+        if (!w[0].mfcc) return null;
+        const len = w[0].mfcc.length;
+        const result = new Float32Array(len);
+        for (let i = 0; i < len; i++) {
+          const vals = w.map(s => s.mfcc[i]).sort((a, b) => a - b);
+          const mid = Math.floor(vals.length / 2);
+          result[i] = vals.length % 2 === 0 ? (vals[mid-1] + vals[mid]) / 2 : vals[mid];
+        }
+        return result;
+      }
+
+      getMedianChroma(limit) {
+        if (this.spectrumHistory.length === 0) return null;
+        const w = this.spectrumHistory.slice(-(limit || this.referenceWindowSize));
+        if (!w[0].chroma) return null;
+        const len = w[0].chroma.length;
+        const result = new Float32Array(len);
+        for (let i = 0; i < len; i++) {
+          const vals = w.map(s => s.chroma[i]).sort((a, b) => a - b);
+          const mid = Math.floor(vals.length / 2);
+          result[i] = vals.length % 2 === 0 ? (vals[mid-1] + vals[mid]) / 2 : vals[mid];
+        }
+        return result;
+      }
+
+      computeZCR(timeData) {
+        if (!timeData || timeData.length < 2) return 0;
+        let crossings = 0;
+        for (let i = 1; i < timeData.length; i++) {
+          if ((timeData[i] >= 128) !== (timeData[i-1] >= 128)) crossings++;
+        }
+        return crossings / timeData.length;
+      }
+
+      computeSpectralCentroid(freqData, sampleRate) {
+        if (!freqData || freqData.length === 0) return 0;
+        let weightedSum = 0, totalMag = 0;
+        const fftSize = freqData.length * 2;
+        for (let i = 0; i < freqData.length; i++) {
+          const freq = (i * sampleRate) / fftSize;
+          weightedSum += freq * freqData[i];
+          totalMag += freqData[i];
+        }
+        return totalMag > 0 ? weightedSum / totalMag : 0;
+      }
+
+      computeSpectralRolloff(freqData, sampleRate, threshold = 0.85) {
+        if (!freqData || freqData.length === 0) return 0;
+        const total = freqData.reduce((a, b) => a + b, 0);
+        if (total === 0) return sampleRate / 2;
+        const target = total * threshold;
+        let cumul = 0;
+        const fftSize = freqData.length * 2;
+        for (let i = 0; i < freqData.length; i++) {
+          cumul += freqData[i];
+          if (cumul >= target) return (i * sampleRate) / fftSize;
+        }
+        return sampleRate / 2;
+      }
+
+      computeAdaptiveThreshold(baseThreshold) {
+        const energy = this.getAverageEnergy();
+        if (energy === null) return baseThreshold;
+        if (energy > 0.5) return baseThreshold - 0.06;
+        if (energy > 0.3) return baseThreshold - 0.03;
+        if (energy < 0.1) return baseThreshold + 0.02;
+        return baseThreshold;
+      }
+
+      hzToMel(hz) { return 2595 * Math.log10(1 + hz / 700); }
+      melToHz(mel) { return 700 * (Math.pow(10, mel / 2595) - 1); }
+
+      melFilterBank(binMagnitudes, sampleRate, melBands) {
+        melBands = melBands || this.melBands;
+        const fftSize = binMagnitudes.length * 2;
+        const lowMel = this.hzToMel(0), highMel = this.hzToMel(sampleRate / 2);
+        const melPoints = new Float32Array(melBands + 2);
+        for (let i = 0; i < melPoints.length; i++) melPoints[i] = lowMel + (highMel - lowMel) * i / (melPoints.length - 1);
+        const hzPoints = new Float32Array(melPoints.length);
+        for (let i = 0; i < melPoints.length; i++) hzPoints[i] = this.melToHz(melPoints[i]);
+        const binPoints = new Int32Array(melPoints.length);
+        for (let i = 0; i < binPoints.length; i++) binPoints[i] = Math.floor((hzPoints[i] / sampleRate) * fftSize);
+        const filters = [];
+        for (let m = 1; m <= melBands; m++) {
+          const fm1 = binPoints[m-1], fm = binPoints[m], fm2 = binPoints[m+1];
+          const filter = new Float32Array(binMagnitudes.length);
+          for (let k = 0; k < binMagnitudes.length; k++) {
+            if (k >= fm1 && k < fm) filter[k] = (k - fm1) / Math.max(1, fm - fm1);
+            else if (k >= fm && k < fm2) filter[k] = (fm2 - k) / Math.max(1, fm2 - fm);
+          }
+          filters.push(filter);
+        }
+        const melEnergies = new Float32Array(melBands);
+        for (let m = 0; m < melBands; m++) {
+          let sum = 0;
+          for (let k = 0; k < binMagnitudes.length; k++) sum += filters[m][k] * binMagnitudes[k];
+          melEnergies[m] = sum;
+        }
+        return melEnergies;
+      }
+
+      dct(vector) {
+        const N = vector.length;
+        const result = new Float32Array(N);
+        for (let k = 0; k < N; k++) {
+          let sum = 0;
+          for (let n = 0; n < N; n++) sum += vector[n] * Math.cos(Math.PI * k * (2 * n + 1) / (2 * N));
+          result[k] = sum;
+        }
+        return result;
+      }
+
+      computeMFCCFromFFT(binMagnitudes, sampleRate) {
+        try {
+          const melE = this.melFilterBank(binMagnitudes, sampleRate, this.melBands);
+          for (let i = 0; i < melE.length; i++) melE[i] = Math.log10(Math.max(melE[i], 1e-8));
+          const cep = this.dct(melE);
+          const mfcc = new Float32Array(this.mfccCount);
+          for (let i = 0; i < this.mfccCount && i < cep.length; i++) mfcc[i] = cep[i];
+          return mfcc;
+        } catch(e) { return null; }
+      }
+
+      computeChromaFromFFT(binMagnitudes, sampleRate) {
+        const chroma = new Float32Array(12);
+        const fftSize = binMagnitudes.length * 2;
+        for (let k = 0; k < binMagnitudes.length; k++) {
+          const freq = k * sampleRate / fftSize;
+          if (freq < 40) continue;
+          const midi = 69 + 12 * Math.log2(freq / 440);
+          const pc = Math.round(midi) % 12;
+          if (isFinite(pc) && pc >= 0 && pc < 12) chroma[(pc + 12) % 12] += binMagnitudes[k];
+        }
+        const s = chroma.reduce((a, b) => a + b, 0) || 1;
+        for (let i = 0; i < 12; i++) chroma[i] /= s;
+        return chroma;
+      }
+
+      calculateEnergy(spectrum) {
+        if (!spectrum || spectrum.length === 0) return 0;
+        let sum = 0;
+        for (let i = 0; i < spectrum.length; i++) sum += spectrum[i];
+        return sum / spectrum.length;
+      }
+
+      calculateSpectralFlux(previous, current) {
+        if (!previous || !current || previous.length !== current.length) return 0;
+        let sum = 0;
+        for (let i = 0; i < current.length; i++) { const diff = Math.max(0, current[i] - previous[i]); sum += diff * diff; }
+        return Math.sqrt(sum / current.length);
+      }
+
+      calculateSpectrumDelta(previous, current) {
+        if (!previous || !current || previous.length !== current.length) return 0;
+        let sum = 0;
+        for (let i = 0; i < current.length; i++) sum += Math.abs(current[i] - previous[i]);
+        return sum / current.length;
+      }
+
+      clamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
+
+      cosineSimilarity(a, b) {
+        if (!a || !b || a.length !== b.length) return 0;
+        let dot = 0, normA = 0, normB = 0;
+        for (let i = 0; i < a.length; i++) { dot += a[i]*b[i]; normA += a[i]*a[i]; normB += b[i]*b[i]; }
+        if (normA === 0 || normB === 0) return 0;
+        return dot / (Math.sqrt(normA) * Math.sqrt(normB));
+      }
+
+      checkForChange() {
+        if (!this.referenceSpectrum || this.spectrumHistory.length < this.recentWindowSize) {
+          return { changed: false, similarity: 1, stability: 1, changeScore: 0, silenceDetected: this.silenceFrames >= this.silenceFramesRequired };
+        }
+        const recentWindow = this.spectrumHistory.slice(-this.recentWindowSize);
+        const currentAvg = new Float32Array(recentWindow[0].spectrum.length);
+        for (let i = 0; i < recentWindow.length; i++) { const s = recentWindow[i].spectrum; for (let j = 0; j < s.length; j++) currentAvg[j] += s[j]; }
+        for (let k = 0; k < currentAvg.length; k++) currentAvg[k] /= recentWindow.length;
+
+        const similarity = this.cosineSimilarity(this.referenceSpectrum, currentAvg);
+        const spectrumDelta = this.calculateSpectrumDelta(this.referenceSpectrum, currentAvg);
+        // FIX 2 : utiliser averageFieldWindow (variante avec fenetre) au lieu de averageField inexistant
+        const currentEnergy = this.averageFieldWindow(recentWindow, 'energy');
+        const currentFlux   = this.averageFieldWindow(recentWindow, 'flux');
+        // ZCR et centroid via getAverageField (acces a spectrumHistory)
+        const currentZCR      = this.getAverageField('zcr', this.recentWindowSize);
+        const currentCentroid = this.getAverageField('centroid', this.recentWindowSize);
+        const referenceEnergy = this.referenceEnergy || this.getAverageEnergy();
+        const energyDelta = referenceEnergy ? Math.abs(currentEnergy - referenceEnergy) / Math.max(referenceEnergy, 0.05) : 0;
+
+        const cosineScore  = this.clamp((this.similarityThreshold - similarity) / 0.18, 0, 1);
+        const deltaScore   = this.clamp(spectrumDelta / 0.08, 0, 1);
+        const spectrumScore = Math.max(cosineScore, deltaScore);
+        const fluxScore    = this.clamp((currentFlux - 0.012) / 0.07, 0, 1);
+        const volumeScore  = this.clamp(energyDelta / 0.35, 0, 1);
+        const silenceScore = this.silenceFrames >= this.silenceFramesRequired
+          ? 1 : this.clamp((this.silenceThreshold * 2 - currentEnergy) / this.silenceThreshold, 0, 1);
+        const zcrScore = (this.referenceZCR !== null && currentZCR !== null)
+          ? this.clamp(Math.abs(currentZCR - this.referenceZCR) / Math.max(this.referenceZCR, 0.01) / 0.4, 0, 1) : 0;
+        const centroidScore = (this.referenceCentroid !== null && currentCentroid !== null)
+          ? this.clamp(Math.abs(currentCentroid - this.referenceCentroid) / Math.max(this.referenceCentroid, 1) / 0.35, 0, 1) : 0;
+
+        const changeScore = Math.round(
+          spectrumScore * 22 + fluxScore * 22 + volumeScore * 18 + silenceScore * 18 + zcrScore * 12 + centroidScore * 8
+        );
+        const strongSignals = [spectrumScore, fluxScore, volumeScore, silenceScore, zcrScore, centroidScore].filter(s => s >= 0.55).length;
+        const stability = this.clamp(1 - changeScore / 100, 0, 1);
+
+        if (changeScore >= this.changeThreshold || (changeScore >= this.suspicionThreshold && strongSignals >= 2)) {
+          this.consecutiveLowSimilarity++;
+        } else {
+          this.consecutiveLowSimilarity = Math.max(0, this.consecutiveLowSimilarity - 1);
+        }
+
+        return {
+          changed: this.consecutiveLowSimilarity >= this.consecutiveRequired,
+          similarity, stability, changeScore,
+          silenceDetected: this.silenceFrames >= this.silenceFramesRequired,
+          signals: { spectrum: spectrumScore, flux: fluxScore, volume: volumeScore, silence: silenceScore, zcr: zcrScore, centroid: centroidScore }
+        };
+      }
+
+      setReference(spectrum) {
+        this.referenceSpectrum  = spectrum ? Float32Array.from(spectrum) : null;
+        this.referenceEnergy    = this.getAverageEnergy(this.referenceWindowSize);
+        this.referenceZCR       = this.getAverageField('zcr', this.referenceWindowSize);
+        this.referenceCentroid  = this.getAverageField('centroid', this.referenceWindowSize);
+        this.consecutiveLowSimilarity = 0;
+        this.silenceFrames = 0;
+      }
+
+      clearReference() {
+        this.referenceSpectrum = null;
+        this.referenceEnergy   = null;
+        this.referenceZCR      = null;
+        this.referenceCentroid = null;
+        this.consecutiveLowSimilarity = 0;
+      }
+
+      // FIX 3 : reset() reinitialise toutes les references y compris ZCR et centroid
+      reset() {
+        this.spectrumHistory  = [];
+        this.referenceSpectrum = null;
+        this.referenceEnergy   = null;
+        this.referenceZCR      = null;
+        this.referenceCentroid = null;
+        this.lastSpectrum      = null;
+        this.consecutiveLowSimilarity = 0;
+        this.silenceFrames     = 0;
+      }
+    }
+
+    // ===== APP =====
+    createApp({
+      setup() {
+        const ANALYSIS_INTERVAL = 500;
+        const MIN_CONFIDENCE    = 0.6;
+        const apiBaseUrl        = 'http://localhost:3000/v1';
+        const ENERGY_THRESHOLD  = 0.20;
+        const FINGERPRINT_THRESHOLD = 0.95;
+        // FIX 4 : poids harmonises — centroid = 0.09 partout (unlock + unlock refresh)
+        // totalWeight = 1.00 quand toutes les features sont presentes
+        // Si rolloff absent : totalWeight = 0.95 → combined = scoreSum / totalWeight (normalise)
+        const WEIGHTS = { spectrum: 0.33, mfcc: 0.28, chroma: 0.14, zcr: 0.11, centroid: 0.09, rolloff: 0.05 };
+
+        const isAuthenticated = ref(false);
+        const loadingAuth     = ref(false);
+        const authError       = ref('');
+        const loginForm       = reactive({ email: '', password: '' });
+        const user            = ref(authStorage.getUser());
+        const userEmail       = computed(() => (user.value && (user.value.email || user.value.username)) || 'Utilisateur');
+        const userInitials    = computed(() => getInitials(userEmail.value));
+
+        const showSettings    = ref(true);
+        const isOnline        = ref(navigator.onLine);
+        const errorMessage    = ref('');
+        const waveformCanvas  = ref(null);
+        const config          = reactive({ etablissementId: localStorage.getItem('hmi_etablissement_id') || '' });
+
+        const isMonitoring        = ref(false);
+        const monitorState        = ref('idle');
+        const sessionStartTime    = ref(null);
+        const sessionDuration     = ref(0);
+        const currentTrack        = ref(null);
+        const currentTrackStartedAt = ref(null);
+        const currentTrackElapsed = ref(0);
+        const eveningHistory      = ref([]);
+        const apiCallCount        = ref(0);
+        const pendingSyncCount    = ref(0);
+        const spectralStability   = ref(1);
+
+        let sessionTimerId   = null;
+        let analysisTimerId  = null;
+        let animFrameId      = null;
+        let mediaStream      = null;
+        let audioContext     = null;
+        let analyser         = null;
+        let mediaRecorder    = null;
+        let firstCaptureReceived = false;
+        let lastAudioBlob    = null;
+        let audioChunks      = [];
+        let isApiCallInProgress = false;
+        let lastApiCallTime  = 0;
+        let pendingApiTrigger = null;
+        let lockTimerId      = null;
+        let cachedTrackFingerprint = null;
+        let fingerprintRefreshCounter = 0;
+        const FINGERPRINT_REFRESH_CYCLES = 3;
+
+        const analyzer = new SpectralAnalyzer();
+
+        const canToggleMonitoring  = computed(() => !!config.etablissementId);
+        const spectralStabilityClass = computed(() => {
+          if (spectralStability.value > 0.7) return 'good';
+          if (spectralStability.value > 0.4) return 'warning';
+          return 'danger';
+        });
+
+        const saveConfig = () => localStorage.setItem('hmi_etablissement_id', config.etablissementId);
+        const saveEveningSession = () => eveningStorage.save({ sessionId: sessionStartTime.value ? 'night_' + sessionStartTime.value : null, startTime: sessionStartTime.value, tracks: eveningHistory.value });
+        const loadEveningSession = () => {
+          const s = eveningStorage.load();
+          if (s && s.tracks) { eveningHistory.value = s.tracks; pendingSyncCount.value = s.tracks.filter(t => !t.synced).length; }
+        };
+        const getAuthHeader = () => { const t = authStorage.getTokens(); return t && t.accessToken ? { 'Authorization': 'Bearer ' + t.accessToken } : {}; };
+
+        const api = {
+          login: (email, password) => fetch(apiBaseUrl + '/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) })
+            .then(res => { if (!res.ok) throw new Error(res.status === 401 ? 'Identifiants invalides' : res.status === 403 ? 'Compte bloqué' : 'Erreur ' + res.status); return res.json(); })
+            .then(data => { authStorage.setTokens({ accessToken: data.accessToken, refreshToken: data.refreshToken, user: data.user || { email, username: email } }); return data; }),
+          refreshAccessToken: () => {
+            const tokens = authStorage.getTokens();
+            if (!tokens || !tokens.refreshToken) throw new Error('No refresh token');
+            return fetch(apiBaseUrl + '/auth/refresh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refreshToken: tokens.refreshToken }) })
+              .then(res => { if (!res.ok) { authStorage.clear(); throw new Error('Refresh failed'); } return res.json(); })
+              .then(data => { authStorage.setTokens({ accessToken: data.accessToken, refreshToken: data.refreshToken || tokens.refreshToken, user: tokens.user }); return data; });
+          },
+          identify: (audioBlob) => {
+            const formData = new FormData();
+            formData.append('audio', audioBlob, 'capture_' + Date.now() + '.webm');
+            formData.append('etablissementId', config.etablissementId);
+            formData.append('duree', '15');
+            formData.append('capturedAt', new Date().toISOString());
+            return fetch(apiBaseUrl + '/audio/capturer', { method: 'POST', headers: getAuthHeader(), body: formData })
+              .then(res => {
+                if (!res.ok) {
+                  if (res.status === 401) return api.refreshAccessToken().then(() => { throw new Error('Session expirée, nouvelle tentative...'); }).catch(() => { handleLogout(); throw new Error('Session expirée'); });
+                  throw new Error('API ' + res.status);
+                }
+                apiCallCount.value++;
+                lastApiCallTime = Date.now();
+                return res.json();
+              });
+          },
+          syncBatch: (captures) => {
+            if (!captures || captures.length === 0) return Promise.resolve();
+            return fetch(apiBaseUrl + '/audio/sync', { method: 'POST', headers: Object.assign({}, getAuthHeader(), { 'Content-Type': 'application/json' }), body: JSON.stringify({ captures }) })
+              .then(res => { if (!res.ok) throw new Error('Sync ' + res.status); return res.json(); });
+          }
+        };
+
+        const isDuplicateTrack = (newTrack) => {
+          if (!newTrack) return false;
+          const last = eveningHistory.value[eveningHistory.value.length - 1];
+          if (!last) return false;
+          if (newTrack.isrc && last.isrc && newTrack.isrc === last.isrc) return true;
+          if (newTrack.titre && last.titre && newTrack.artiste && last.artiste &&
+              newTrack.titre.toLowerCase() === last.titre.toLowerCase() &&
+              newTrack.artiste.toLowerCase() === last.artiste.toLowerCase()) return true;
+          return false;
+        };
+
+        const addTrackToHistory = (track, detectionMethod) => {
+          if (isDuplicateTrack(track)) {
+            const last = eveningHistory.value[eveningHistory.value.length - 1];
+            if (last && !last.endedAt) { last.endedAt = new Date().toISOString(); last.durationSeconds = Math.floor((new Date(last.endedAt) - new Date(last.detectedAt)) / 1000); }
+            pendingSyncCount.value = eveningHistory.value.filter(t => !t.synced).length;
+            saveEveningSession();
+            return { isDuplicate: true, updatedTrack: eveningHistory.value[eveningHistory.value.length - 1] };
+          }
+          const prev = eveningHistory.value[eveningHistory.value.length - 1];
+          if (prev && !prev.endedAt) { prev.endedAt = new Date().toISOString(); prev.durationSeconds = Math.floor((new Date(prev.endedAt) - new Date(prev.detectedAt)) / 1000); }
+          const newEntry = {
+            id: (window.crypto && window.crypto.randomUUID) ? window.crypto.randomUUID() : Date.now().toString(),
+            titre: track.titre, artiste: track.artiste, album: track.album,
+            genre: track.genre, label: track.label, isrc: track.isrc,
+            confidence: track.confidence, detectedAt: new Date().toISOString(),
+            endedAt: null, durationSeconds: null, detectionMethod, synced: false
+          };
+          eveningHistory.value.push(newEntry);
+          pendingSyncCount.value = eveningHistory.value.filter(t => !t.synced).length;
+          saveEveningSession();
+          return { isDuplicate: false, newTrack: newEntry };
+        };
+
+        const syncPendingTracks = () => {
+          const unsynced = eveningHistory.value.filter(t => !t.synced);
+          if (unsynced.length === 0) return Promise.resolve();
+          const payload = unsynced.map(t => ({ trackId: t.id, titre: t.titre, artiste: t.artiste, album: t.album, genre: t.genre, label: t.label, isrc: t.isrc, confidence: t.confidence, detectedAt: t.detectedAt, endedAt: t.endedAt, durationSeconds: t.durationSeconds, detectionMethod: t.detectionMethod, etablissementId: config.etablissementId }));
+          return api.syncBatch(payload).then(() => { for (let i = 0; i < unsynced.length; i++) unsynced[i].synced = true; pendingSyncCount.value = 0; saveEveningSession(); })
+            .catch(err => { console.warn('Sync failed:', err); pendingSyncCount.value = eveningHistory.value.filter(t => !t.synced).length; });
+        };
+
+        const closeOpenHistoryTrack = () => {
+          const last = eveningHistory.value[eveningHistory.value.length - 1];
+          if (last && !last.endedAt) { last.endedAt = new Date().toISOString(); last.durationSeconds = Math.floor((new Date(last.endedAt) - new Date(last.detectedAt)) / 1000); pendingSyncCount.value = eveningHistory.value.filter(t => !t.synced).length; saveEveningSession(); }
+        };
+
+        const resetToSearching = (reason) => {
+          console.log('🔄 resetToSearching:', reason);
+          closeOpenHistoryTrack();
+          currentTrack.value = null;
+          currentTrackStartedAt.value = null;
+          currentTrackElapsed.value = 0;
+          cachedTrackFingerprint = null;
+          fingerprintRefreshCounter = 0;
+          analyzer.clearReference();
+          firstCaptureReceived = false;
+          lastAudioBlob = null;
+          audioChunks = [];
+          pendingApiTrigger = isMonitoring.value ? 'initial' : null;
+          monitorState.value = 'searching';
+        };
+
+        const setCurrentAudioReference = () => { const r = analyzer.getAverageSpectrum(); if (r) analyzer.setReference(r); };
+
+        const buildFingerprint = (track) => ({
+          titre: track.titre, artiste: track.artiste, isrc: track.isrc,
+          spectrum:  analyzer.getMedianSpectrum()  ? Float32Array.from(analyzer.getMedianSpectrum())  : null,
+          mfcc:      analyzer.getMedianMFCC()      ? Float32Array.from(analyzer.getMedianMFCC())      : null,
+          chroma:    analyzer.getMedianChroma()    ? Float32Array.from(analyzer.getMedianChroma())    : null,
+          energy:    analyzer.getAverageEnergy(),
+          zcr:       analyzer.getAverageField('zcr'),
+          centroid:  analyzer.getAverageField('centroid'),
+          rolloff:   analyzer.getAverageField('rolloff'),
+          capturedAt: Date.now()
+        });
+
+        // FIX 4 : calcul du combined avec normalisation via totalWeight
+        const computeCombinedSimilarity = (fp) => {
+          const currentSpectrum  = analyzer.getMedianSpectrum();
+          const currentMFCC      = analyzer.getMedianMFCC();
+          const currentChroma    = analyzer.getMedianChroma();
+          const currentZCR       = analyzer.getAverageField('zcr');
+          const currentCentroid  = analyzer.getAverageField('centroid');
+          const currentRolloff   = analyzer.getAverageField('rolloff');
+
+          let scoreSum = 0, totalWeight = 0;
+
+          if (fp.spectrum && currentSpectrum) {
+            const sim = analyzer.cosineSimilarity(fp.spectrum, currentSpectrum);
+            scoreSum += sim * WEIGHTS.spectrum; totalWeight += WEIGHTS.spectrum;
+            console.log('spectrum sim:', sim.toFixed(3));
+          }
+          if (fp.mfcc && currentMFCC) {
+            const sim = analyzer.cosineSimilarity(fp.mfcc, currentMFCC);
+            scoreSum += sim * WEIGHTS.mfcc; totalWeight += WEIGHTS.mfcc;
+            console.log('mfcc sim:', sim.toFixed(3));
+          }
+          if (fp.chroma && currentChroma) {
+            const sim = analyzer.cosineSimilarity(fp.chroma, currentChroma);
+            scoreSum += sim * WEIGHTS.chroma; totalWeight += WEIGHTS.chroma;
+            console.log('chroma sim:', sim.toFixed(3));
+          }
+          if (fp.zcr !== undefined && fp.zcr !== null && currentZCR !== null) {
+            const zcrSim = Math.max(0, 1 - Math.abs(currentZCR - fp.zcr) / Math.max(fp.zcr, 0.01) / 0.3);
+            scoreSum += zcrSim * WEIGHTS.zcr; totalWeight += WEIGHTS.zcr;
+            console.log('zcr sim:', zcrSim.toFixed(3));
+          }
+          if (fp.centroid !== undefined && fp.centroid !== null && currentCentroid !== null) {
+            const cSim = Math.max(0, 1 - Math.abs(currentCentroid - fp.centroid) / Math.max(fp.centroid, 1) / 0.25);
+            scoreSum += cSim * WEIGHTS.centroid; totalWeight += WEIGHTS.centroid;
+            console.log('centroid sim:', cSim.toFixed(3));
+          }
+          if (fp.rolloff !== undefined && fp.rolloff !== null && currentRolloff !== null) {
+            const rSim = Math.max(0, 1 - Math.abs(currentRolloff - fp.rolloff) / Math.max(fp.rolloff, 1) / 0.3);
+            scoreSum += rSim * WEIGHTS.rolloff; totalWeight += WEIGHTS.rolloff;
+            console.log('rolloff sim:', rSim.toFixed(3));
+          }
+
+          // FIX 4 : normalisation par totalWeight reel (pas par 1.00 fixe)
+          // → combined reste dans [0,1] meme quand certaines features sont absentes
+          const combined = totalWeight > 0 ? scoreSum / totalWeight : 0;
+          const currentEnergy = analyzer.getAverageEnergy();
+          const energyDelta = fp.energy ? Math.abs(currentEnergy - fp.energy) / Math.max(fp.energy, 0.05) : 0;
+          return { combined, energyDelta, totalWeight };
+        };
+
+        const startAudioCapture = () => {
+          return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
+            .then(stream => {
+              mediaStream = stream;
+              audioContext = new (window.AudioContext || window.webkitAudioContext)();
+              analyser = audioContext.createAnalyser();
+              try { analyzer.sampleRate = audioContext.sampleRate; } catch(e) {}
+              // FIX: fftSize=1024 + smoothingTimeConstant=0.55
+              analyser.fftSize = 1024;
+              analyser.smoothingTimeConstant = 0.55;
+              const source = audioContext.createMediaStreamSource(mediaStream);
+              source.connect(analyser);
+
+              const mimeType = 'audio/webm;codecs=opus';
+              mediaRecorder = new window.MediaRecorder(mediaStream, { mimeType });
+              let webmHeaderChunk = null;
+
+              mediaRecorder.ondataavailable = (e) => {
+                if (!e.data || e.data.size === 0) return;
+                if (webmHeaderChunk === null) { webmHeaderChunk = e.data; audioChunks.push(e.data); }
+                else audioChunks.push(e.data);
+
+                if (audioChunks.length >= 3) {
+                  let blobParts;
+                  if (!firstCaptureReceived) { blobParts = audioChunks.slice(); }
+                  else { const recent = audioChunks.slice(-2); blobParts = webmHeaderChunk ? [webmHeaderChunk, ...recent] : recent; }
+                  lastAudioBlob = new Blob(blobParts, { type: 'audio/webm' });
+                  const nonHeader = audioChunks.filter(c => c !== webmHeaderChunk);
+                  audioChunks = nonHeader.slice(-2);
+
+                  if (!firstCaptureReceived) {
+                    firstCaptureReceived = true;
+                    console.log('🎯 Premier blob -> identification initiale');
+                    performApiCheck('initial');
+                  } else if (pendingApiTrigger && !isApiCallInProgress) {
+                    const trigger = pendingApiTrigger;
+                    pendingApiTrigger = null;
+                    console.log('🎯 Blob frais ->', trigger);
+                    performApiCheck(trigger);
+                  }
+                }
+              };
+
+              mediaRecorder.start(5000);
+              analysisTimerId = setInterval(runLocalAnalysis, ANALYSIS_INTERVAL);
+              return nextTick();
+            })
+            .then(() => { drawWaveform(); })
+            .catch(err => { errorMessage.value = 'Micro indisponible: ' + err.message; throw err; });
+        };
+
+        const stopAudioCapture = () => {
+          if (analysisTimerId) { clearInterval(analysisTimerId); analysisTimerId = null; }
+          if (animFrameId) { cancelAnimationFrame(animFrameId); animFrameId = null; }
+          if (mediaRecorder && mediaRecorder.state !== 'inactive') { try { mediaRecorder.stop(); } catch(e) {} }
+          if (mediaStream) { mediaStream.getTracks().forEach(t => t.stop()); mediaStream = null; }
+          if (audioContext) { audioContext.close().catch(() => {}); audioContext = null; }
+          analyser = null;
+          audioChunks = [];
+        };
+
+        const runLocalAnalysis = () => {
+          if (!analyser || !isMonitoring.value) return;
+          const sample = analyzer.analyze(analyser);
+          analyzer.addSample(sample);
+
+          if (monitorState.value === 'locked') {
+            const result = analyzer.checkForChange();
+            spectralStability.value = result.stability;
+            console.log('🔒 locked - Stabilité:', result.stability.toFixed(2), 'Score:', result.changeScore);
+            try {
+              const strongSignals = result.signals ? Object.values(result.signals).filter(s => s >= 0.55).length : 0;
+              const strongChange = (result.changeScore >= analyzer.changeThreshold * 1.2) || (result.changeScore >= analyzer.suspicionThreshold && strongSignals >= 2);
+              if (strongChange && !isApiCallInProgress && !pendingApiTrigger) {
+                console.log('🚨 Changement fort -> local_change');
+                monitorState.value = 'transition';
+                if (lockTimerId) { clearTimeout(lockTimerId); lockTimerId = null; }
+                if (lastAudioBlob) performApiCheck('local_change');
+                else pendingApiTrigger = 'local_change';
+              }
+            } catch(e) {}
+          } else if (monitorState.value === 'searching' || monitorState.value === 'transition') {
+            const result = analyzer.checkForChange();
+            spectralStability.value = result.stability;
+            if (result.silenceDetected) {
+              console.log('Silence détecté');
+              closeOpenHistoryTrack();
+              currentTrack.value = null; currentTrackStartedAt.value = null; currentTrackElapsed.value = 0;
+              lastAudioBlob = null; audioChunks = []; firstCaptureReceived = false; pendingApiTrigger = null;
+              analyzer.clearReference();
+              monitorState.value = 'searching';
+            } else if (monitorState.value === 'searching' && result.changed && !isApiCallInProgress && !pendingApiTrigger) {
+              console.log('Changement audio -> search_change, score:', result.changeScore);
+              monitorState.value = 'transition';
+              if (lastAudioBlob) performApiCheck('search_change');
+              else pendingApiTrigger = 'search_change';
+            }
+          }
+        };
+
+        const performApiCheck = (triggerMethod) => {
+          if (isApiCallInProgress) return Promise.resolve();
+          if (!lastAudioBlob) { monitorState.value = 'searching'; return Promise.resolve(); }
+          isApiCallInProgress = true;
+
+          return api.identify(lastAudioBlob).then(response => {
+            console.log('Réponse API:', response);
+
+            const isRecheck = triggerMethod === 'recheck_change' || triggerMethod === 'local_change';
+
+            if (!response || !response.success) {
+              if (isRecheck) resetToSearching('api_failed_recheck');
+              else { currentTrack.value = null; currentTrackStartedAt.value = null; setCurrentAudioReference(); pendingApiTrigger = null; lastAudioBlob = null; audioChunks = []; monitorState.value = 'searching'; }
+              return;
+            }
+            if (response.duplicate) {
+              if (isRecheck) { monitorState.value = 'locked'; if (lockTimerId) clearTimeout(lockTimerId); lockTimerId = setTimeout(() => performAutoUnlockCheck(), 5000); }
+              else { const r = analyzer.getAverageSpectrum(); analyzer.setReference(r); monitorState.value = 'locked'; }
+              return;
+            }
+            if ((response.rejected && response.reason === 'low_confidence') || response.statut !== 'identified' || !response.resultat || response.resultat.confidence < MIN_CONFIDENCE) {
+              if (isRecheck) resetToSearching('rejected_recheck');
+              else { currentTrack.value = null; currentTrackStartedAt.value = null; setCurrentAudioReference(); pendingApiTrigger = null; lastAudioBlob = null; audioChunks = []; monitorState.value = 'searching'; }
+              return;
+            }
+
+            const track = Object.assign({}, response.resultat, { confidence: response.resultat.confidence || 0.85 });
+
+            if (isRecheck) {
+              const isSameTrack = (currentTrack.value && currentTrack.value.isrc && track.isrc && currentTrack.value.isrc === track.isrc) ||
+                                  (currentTrack.value && currentTrack.value.titre === track.titre && currentTrack.value.artiste === track.artiste);
+              if (isSameTrack) {
+                console.log('✅ Même musique confirmée par API');
+                monitorState.value = 'locked';
+                cachedTrackFingerprint = buildFingerprint(track);
+                fingerprintRefreshCounter = 0;
+                if (lockTimerId) clearTimeout(lockTimerId);
+                lockTimerId = setTimeout(() => performAutoUnlockCheck(), 5000);
+              } else {
+                console.log('🎵 Nouvelle musique pendant recheck!');
+                const res = addTrackToHistory(track, triggerMethod);
+                transitionToLocked(track);
+                if (!res.isDuplicate && isOnline.value) setTimeout(syncPendingTracks, 1000);
+              }
+            } else {
+              console.log('🎵 Musique identifiée:', track.titre);
+              const res = addTrackToHistory(track, triggerMethod);
+              transitionToLocked(track);
+              if (!res.isDuplicate && isOnline.value) setTimeout(syncPendingTracks, 1000);
+            }
+          }).catch(err => {
+            console.warn('API Check failed:', err);
+            const isRecheck = triggerMethod === 'recheck_change' || triggerMethod === 'local_change';
+            if (isRecheck) resetToSearching('network_error_recheck');
+            else { currentTrack.value = null; currentTrackStartedAt.value = null; setCurrentAudioReference(); pendingApiTrigger = null; lastAudioBlob = null; audioChunks = []; monitorState.value = 'searching'; }
+          }).finally(() => { isApiCallInProgress = false; });
+        };
+
+        const transitionToLocked = (track) => {
+          monitorState.value = 'locked';
+          currentTrack.value = track;
+          currentTrackStartedAt.value = Date.now();
+          fingerprintRefreshCounter = 0;
+          const refSpectrum = analyzer.getAverageSpectrum();
+          analyzer.setReference(refSpectrum);
+          cachedTrackFingerprint = buildFingerprint(track);
+          console.log('🔒 Verrouillé sur:', track.titre);
+          if (lockTimerId) clearTimeout(lockTimerId);
+          lockTimerId = setTimeout(() => performAutoUnlockCheck(), 5000);
+        };
+
+        const performAutoUnlockCheck = () => {
+          if (!isMonitoring.value || !cachedTrackFingerprint) return;
+          if (isApiCallInProgress) {
+            if (lockTimerId) clearTimeout(lockTimerId);
+            lockTimerId = setTimeout(() => performAutoUnlockCheck(), 3000);
+            return;
+          }
+
+          console.log('🔍 Auto-unlock check...');
+          const hasData = analyzer.getMedianSpectrum() || analyzer.getMedianMFCC() || analyzer.getAverageField('zcr') !== null;
+          if (!hasData) { if (lockTimerId) clearTimeout(lockTimerId); lockTimerId = setTimeout(() => performAutoUnlockCheck(), 5000); return; }
+
+          const { combined, energyDelta, totalWeight } = computeCombinedSimilarity(cachedTrackFingerprint);
+          const adaptiveThreshold = analyzer.computeAdaptiveThreshold(FINGERPRINT_THRESHOLD);
+
+          console.log('📊 combined:', combined.toFixed(3), 'Δénergie:', energyDelta.toFixed(3), '| seuil adaptatif:', adaptiveThreshold.toFixed(3), '| totalWeight:', totalWeight.toFixed(2));
+
+          const isSameMusic = combined >= adaptiveThreshold && energyDelta <= ENERGY_THRESHOLD;
+
+          if (isSameMusic) {
+            console.log('✅ Même musique');
+            monitorState.value = 'locked';
+            fingerprintRefreshCounter++;
+            if (fingerprintRefreshCounter >= FINGERPRINT_REFRESH_CYCLES) {
+              console.log('🔄 Rafraîchissement empreinte');
+              const fp = cachedTrackFingerprint;
+              const ms = analyzer.getMedianSpectrum(), mm = analyzer.getMedianMFCC(), mc = analyzer.getMedianChroma();
+              if (ms) fp.spectrum = Float32Array.from(ms);
+              if (mm) fp.mfcc     = Float32Array.from(mm);
+              if (mc) fp.chroma   = Float32Array.from(mc);
+              fp.energy   = analyzer.getAverageEnergy();
+              fp.zcr      = analyzer.getAverageField('zcr');
+              fp.centroid = analyzer.getAverageField('centroid');
+              fp.rolloff  = analyzer.getAverageField('rolloff');
+              fp.capturedAt = Date.now();
+              if (ms) analyzer.setReference(ms);
+              fingerprintRefreshCounter = 0;
+            }
+            if (lockTimerId) clearTimeout(lockTimerId);
+            lockTimerId = setTimeout(() => performAutoUnlockCheck(), 5000);
+          } else {
+            console.log('❌ Empreinte différente -> recheck_change');
+            monitorState.value = 'transition';
+            if (lastAudioBlob) performApiCheck('recheck_change');
+            else pendingApiTrigger = 'recheck_change';
+          }
+        };
+
+        const drawWaveform = () => {
+          if (!waveformCanvas.value || !analyser) return;
+          const canvas = waveformCanvas.value;
+          const ctx = canvas.getContext('2d');
+          canvas.width = canvas.offsetWidth * 2;
+          canvas.height = canvas.offsetHeight * 2;
+          const bufferLength = analyser.frequencyBinCount;
+          const dataArray = new Uint8Array(bufferLength);
+          const draw = () => {
+            if (!isMonitoring.value) return;
+            animFrameId = requestAnimationFrame(draw);
+            analyser.getByteFrequencyData(dataArray);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const barW = canvas.width / bufferLength * 2;
+            let x = 0;
+            for (let i = 0; i < bufferLength; i++) {
+              const h = (dataArray[i] / 255) * canvas.height;
+              const hue = (i / bufferLength) * 60 + 260;
+              ctx.fillStyle = 'hsla(' + hue + ', 80%, 65%, 0.8)';
+              ctx.fillRect(x, canvas.height - h, barW - 1, h);
+              x += barW;
+            }
+          };
+          draw();
+        };
+
+        const toggleMonitoring = () => isMonitoring.value ? (stopMonitoring(), Promise.resolve()) : startMonitoring();
+
+        const startMonitoring = () => {
+          errorMessage.value = '';
+          saveConfig();
+          loadEveningSession();
+          if (!sessionStartTime.value) { sessionStartTime.value = Date.now(); saveEveningSession(); }
+          const lastOpen = eveningHistory.value.find(t => !t.endedAt);
+          if (lastOpen) { lastOpen.endedAt = new Date().toISOString(); lastOpen.durationSeconds = Math.floor((new Date(lastOpen.endedAt) - new Date(lastOpen.detectedAt)) / 1000); }
+          firstCaptureReceived = false; lastAudioBlob = null; pendingApiTrigger = null; audioChunks = [];
+          cachedTrackFingerprint = null; fingerprintRefreshCounter = 0;
+          if (lockTimerId) { clearTimeout(lockTimerId); lockTimerId = null; }
+
+          return startAudioCapture().then(() => {
+            isMonitoring.value = true;
+            monitorState.value = 'searching';
+            lastApiCallTime = Date.now();
+            sessionTimerId = setInterval(() => {
+              sessionDuration.value = Math.floor((Date.now() - sessionStartTime.value) / 1000);
+              if (currentTrackStartedAt.value) currentTrackElapsed.value = Math.floor((Date.now() - currentTrackStartedAt.value) / 1000);
+            }, 1000);
+            sessionDuration.value = Math.floor((Date.now() - sessionStartTime.value) / 1000);
+          }).catch(err => { errorMessage.value = err.message || 'Erreur de démarrage'; isMonitoring.value = false; monitorState.value = 'idle'; });
+        };
+
+        const stopMonitoring = () => {
+          if (currentTrack.value) { const last = eveningHistory.value[eveningHistory.value.length - 1]; if (last && !last.endedAt) { last.endedAt = new Date().toISOString(); last.durationSeconds = Math.floor((new Date(last.endedAt) - new Date(last.detectedAt)) / 1000); } }
+          stopAudioCapture();
+          if (sessionTimerId) { clearInterval(sessionTimerId); sessionTimerId = null; }
+          if (lockTimerId) { clearTimeout(lockTimerId); lockTimerId = null; }
+          isMonitoring.value = false; monitorState.value = 'idle';
+          currentTrack.value = null; currentTrackElapsed.value = 0; spectralStability.value = 1;
+          analyzer.reset(); // FIX 3 : reset() reinitialise maintenant ZCR et centroid
+          cachedTrackFingerprint = null; fingerprintRefreshCounter = 0;
+          saveEveningSession();
+          if (isOnline.value && pendingSyncCount.value > 0) setTimeout(syncPendingTracks, 500);
+          sessionStartTime.value = null; sessionDuration.value = 0;
+        };
+
+        const exportHistory = () => {
+          const data = { exportedAt: new Date().toISOString(), etablissementId: config.etablissementId, session: { startTime: sessionStartTime.value ? new Date(sessionStartTime.value).toISOString() : null, duration: sessionDuration.value, apiCalls: apiCallCount.value, trackCount: eveningHistory.value.length }, tracks: eveningHistory.value };
+          const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a'); a.href = url; a.download = 'songfinder_' + new Date().toISOString().slice(0,10) + '.json'; a.click();
+          URL.revokeObjectURL(url);
+        };
+
+        const handleLogin = () => {
+          loadingAuth.value = true; authError.value = '';
+          return api.login(loginForm.email, loginForm.password).then(() => { user.value = authStorage.getUser(); isAuthenticated.value = true; loginForm.email = ''; loginForm.password = ''; loadingAuth.value = false; })
+            .catch(err => { authError.value = err.message; loadingAuth.value = false; });
+        };
+
+        const handleLogout = () => { if (isMonitoring.value) stopMonitoring(); authStorage.clear(); isAuthenticated.value = false; user.value = null; };
+
+        onMounted(() => {
+          const tokens = authStorage.getTokens();
+          if (tokens && tokens.accessToken && !tokens.expired) { isAuthenticated.value = true; user.value = tokens.user; }
+          window.addEventListener('online',  () => { isOnline.value = true;  if (isMonitoring.value) setTimeout(syncPendingTracks, 1000); });
+          window.addEventListener('offline', () => { isOnline.value = false; });
+        });
+
+        onUnmounted(() => { if (isMonitoring.value) stopMonitoring(); if (lockTimerId) { clearTimeout(lockTimerId); lockTimerId = null; } });
+
+        return {
+          isAuthenticated, loadingAuth, authError, loginForm, user, userEmail, userInitials,
+          handleLogin, handleLogout, showSettings, isOnline, errorMessage, waveformCanvas, config,
+          isMonitoring, monitorState, sessionDuration, currentTrack, currentTrackElapsed,
+          eveningHistory, apiCallCount, pendingSyncCount, spectralStability,
+          canToggleMonitoring, spectralStabilityClass, toggleMonitoring, exportHistory,
+          formatHMS, formatTime
+        };
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>

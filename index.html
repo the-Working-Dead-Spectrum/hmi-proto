@@ -1,0 +1,2055 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#6C3CE1" />
+  <title>SongFinder - Monitoring Mode</title>
+  <link rel="manifest" href="data:application/json;base64,eyJuYW1lIjoiU29uZ0ZpbmRlciIsInNob3J0X25hbWUiOiJTb25nRmluZGVyIiwic3RhcnRfdXJsIjoiLiIsImRpc3BsYXkiOiJzdGFuZGFsb25lIiwiYmFja2dyb3VuZF9jb2xvciI6IiMxYTFhMmUiLCJ0aGVtZV9jb2xvciI6IiM2QzNDRTEiLCJpY29ucyI6W3sic3JjIjoiaWNvbi0xOTIucG5nIiwic2l6ZXMiOiIxOTJ4MTkyIiwidHlwZSI6ImltYWdlL3BuZyJ9XX0=" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg-black: #000000;
+      --bg-card: #121212;
+      --text-main: #ffffff;
+      --text-muted: #a1a1aa;
+      --accent: #00e676;
+      --accent-glow: rgba(0, 230, 118, 0.2);
+      --border: #27272a;
+      --error: #ef4444;
+      --meyda: #38bdf8;
+    }
+    html, body { height: 100%; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #222;
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    body::-webkit-scrollbar { width: 0; height: 0; }
+    body, input, button { font-family: 'Inter', sans-serif; }
+
+    .app {
+      width: 100%;
+      max-width: 400px;
+      height: 100vh;
+      max-height: 844px;
+      background: var(--bg-black);
+      color: var(--text-main);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    @media (min-width: 450px) {
+      .app {
+        border-radius: 40px;
+        border: 8px solid #111;
+        height: 844px;
+        box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+      }
+    }
+
+    .status-bar {
+      height: 44px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 24px;
+      font-size: 14px;
+      font-weight: 600;
+      background: var(--bg-black);
+      border-bottom: 1px solid var(--border);
+      z-index: 10;
+    }
+    .status-bar svg { width: 18px; height: 18px; }
+    .status-bar .status-items { display: flex; align-items: center; gap: 8px; }
+
+    .screen {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      padding: 24px 24px 90px;
+      overflow-y: auto;
+      gap: 24px;
+    }
+
+    .screen::-webkit-scrollbar {
+    display: none;
+}
+
+    h1 { font-size: 32px; font-weight: 700; letter-spacing: -0.5px; }
+    h2 { font-size: 20px; font-weight: 600; }
+    p { font-size: 15px; color: var(--text-muted); line-height: 1.6; }
+
+    .text-center { text-align: center; }
+    .mt-8 { margin-top: 32px; }
+
+    .input-group { margin-bottom: 16px; }
+    .label { display: block; font-size: 13px; font-weight: 500; color: var(--text-muted); margin-bottom: 8px; }
+    .input { width: 100%; background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; color: white; font-size: 16px; outline: none; transition: 0.2s; }
+    .input:focus { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(0,230,118,0.2); }
+
+    .btn { width: 100%; padding: 16px; border-radius: 12px; font-size: 16px; font-weight: 600; border: none; cursor: pointer; transition: 0.2s; }
+    .btn-primary { background: white; color: black; }
+    .btn-secondary { background: transparent; color: white; border: 1px solid var(--border); }
+    .btn:active { transform: scale(0.98); }
+
+    .center-stage { display: flex; flex-direction: column; align-items: center; justify-content: center; margin-top: 12px; }
+    .status-pill { background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px; padding: 8px 18px; font-size: 14px; font-weight: 500; display: inline-flex; align-items: center; gap: 10px; margin-bottom: 32px; }
+    .status-dot { width: 10px; height: 10px; border-radius: 50%; background: #71717a; transition: 0.3s; }
+    .status-dot.active { background: var(--accent); box-shadow: 0 0 10px rgba(0,230,118,0.4); animation: pulse-dot 1s infinite alternate; }
+
+    .big-toggle { width: 220px; height: 220px; border-radius: 50%; background: var(--bg-card); border: 6px solid var(--bg-card); display: flex; justify-content: center; align-items: center; cursor: pointer; position: relative; transition: 0.5s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: inset 0 0 20px rgba(0,0,0,0.5), 0 20px 40px rgba(0,0,0,0.4); }
+    .big-toggle.active { border-color: var(--accent); box-shadow: inset 0 0 20px rgba(0,230,118,0.2), 0 0 60px rgba(0,230,118,0.12); }
+    .toggle-core { width: 180px; height: 180px; border-radius: 50%; background: radial-gradient(circle at top left, #2a2a2e, #18181b); display: flex; flex-direction: column; align-items: center; justify-content: center; transition: 0.5s; z-index: 2; }
+    .big-toggle.active .toggle-core { background: linear-gradient(145deg, #00e676, #00c853); }
+    .icon-mic { width: 44px; height: 44px; stroke: #52525b; margin-bottom: 10px; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .big-toggle.active .icon-mic { stroke: black; }
+    .toggle-text { font-size: 30px; font-weight: 700; color: #52525b; letter-spacing: 1px; }
+    .big-toggle.active .toggle-text { color: black; }
+
+    .ripple { position: absolute; top: -6px; left: -6px; right: -6px; bottom: -6px; border-radius: 50%; border: 2px solid var(--accent); animation: pulse-ring 2s infinite; opacity: 0; pointer-events: none; z-index: 1; }
+    .big-toggle.active .ripple { opacity: 1; }
+    @keyframes pulse-ring { 0% { transform: scale(1); opacity: 0.8; } 100% { transform: scale(1.4); opacity: 0; } }
+    @keyframes pulse-dot { from { opacity: 0.4; } to { opacity: 1; } }
+
+    .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .card-title { font-size: 14px; color: var(--text-muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    .track { display: flex; align-items: center; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .track:last-child { border-bottom: none; padding-bottom: 0; }
+    .track-art { width: 48px; height: 48px; border-radius: 12px; background: #27272a; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .track-art svg { width: 24px; height: 24px; stroke: #71717a; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .track-info { flex: 1; min-width: 0; }
+    .track-title { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 4px; }
+    .track-artist { font-size: 14px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .track-meta { text-align: right; flex-shrink: 0; }
+    .track-time { font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
+    .track-conf { font-size: 12px; font-weight: 600; color: var(--accent); }
+
+    .setting-item { display: flex; flex-direction: column; gap: 12px; }
+    .setting-label { font-size: 13px; color: var(--text-muted); }
+
+    .history-list { max-height: 260px; overflow-y: auto; }
+    .history-item { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .history-item:last-child { border-bottom: none; }
+    .history-time { font-size: 12px; color: var(--text-muted); min-width: 44px; }
+    .history-info { min-width: 0; }
+    .history-title { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+    .history-artist { font-size: 13px; color: var(--text-muted); }
+    .history-duration { text-align: right; font-size: 12px; color: var(--text-muted); }
+    .history-method { display: inline-block; margin-top: 6px; padding: 4px 10px; border-radius: 999px; background: #111; color: #8f8f8f; font-size: 11px; }
+
+    .message { padding: 16px; border-radius: 16px; font-size: 14px; margin-top: 10px; display: flex; align-items: center; gap: 8px; }
+    .message.error { background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.25); color: #fef2f2; }
+    .message.info { background: rgba(96,165,250,0.14); border: 1px solid rgba(96,165,250,0.25); color: #bfdbfe; }
+
+    .status-summary { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    .status-chip { background: #171717; border: 1px solid var(--border); border-radius: 14px; padding: 10px 14px; font-size: 13px; color: var(--text-muted); }
+
+    .login-helper { color: var(--text-muted); font-size: 14px; }
+
+    @media (max-width: 480px) {
+      .analysis-grid { grid-template-columns: 1fr; }
+      .session-timer { font-size: 1.6rem; }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="app">
+    <div class="app">
+      <div class="status-bar">
+        <span>9:41</span>
+        <div class="status-items">
+          <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="2" fill="none"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="2" fill="none"/></svg>
+        </div>
+      </div>
+
+      <div v-if="!isAuthenticated" class="screen">
+        <div class="text-center" style="margin-top: 40px;">
+          <h1>HMIS</h1>
+          <p>Music Intelligence System</p>
+        </div>
+        <div class="input-group">
+          <label class="label" for="email">Email ou identifiant</label>
+          <input id="email" class="input" v-model="loginForm.email" type="text" placeholder="manager@venue.com" required autocomplete="username" />
+        </div>
+        <div class="input-group">
+          <label class="label" for="password">Mot de passe</label>
+          <input id="password" class="input" v-model="loginForm.password" type="password" placeholder="••••••••" required autocomplete="current-password" />
+        </div>
+        <button type="submit" class="btn btn-primary" @click="handleLogin" :disabled="loadingAuth">
+          <template v-if="loadingAuth">Connexion en cours...</template>
+          <template v-else>Se connecter</template>
+        </button>
+        <p class="login-helper">Entrez votre identifiant et mot de passe pour démarrer le monitoring.</p>
+        <div v-if="authError" class="message error">
+          <span>❌</span><div>{{ authError }}</div>
+        </div>
+      </div>
+
+      <div v-else class="screen">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+          <div>
+            <h2>SongFinder</h2>
+            <p>HMIS Monitoring</p>
+          </div>
+          <div style="text-align: right;">
+            <h2 style="margin: 0;">{{ eveningHistory.length }}</h2>
+            <p style="margin: 0; font-size: 13px;">Titres détectés</p>
+          </div>
+        </div>
+
+        <div class="center-stage">
+          <div class="status-pill">
+            <div class="status-dot" :class="{ active: isMonitoring }"></div>
+            <span>{{ isMonitoring ? 'Tracking actif' : 'Tracking arrêté' }}</span>
+          </div>
+          <div class="big-toggle" :class="{ active: isMonitoring }" @click="toggleMonitoring">
+            <div class="ripple"></div>
+            <div class="toggle-core">
+              <svg class="icon-mic" viewBox="0 0 24 24">
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                <line x1="12" y1="19" x2="12" y2="22"/>
+              </svg>
+              <div class="toggle-text">{{ isMonitoring ? 'ON' : 'OFF' }}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Dernier morceau</span>
+            <span style="font-size: 12px; color: var(--text-muted);">{{ currentTrack ? formatTime(currentTrack.detectedAt) : 'Aucune détection' }}</span>
+          </div>
+          <div v-if="currentTrack" class="track" style="border-bottom: none; padding: 0;">
+            <div class="track-art">
+              <svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            </div>
+            <div class="track-info">
+              <div class="track-title">{{ currentTrack.titre }}</div>
+              <div class="track-artist">{{ currentTrack.artiste }}</div>
+            </div>
+            <div class="track-meta">
+              <div class="track-conf">{{ currentTrack.confidence ? (currentTrack.confidence * 100).toFixed(0) + '%' : '—' }}</div>
+            </div>
+          </div>
+          <div v-else style="padding: 20px 0; color: var(--text-muted); font-size: 14px;">Aucune musique détectée pour l'instant.</div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Paramètres</span>
+            <span style="font-size: 12px; color: var(--text-muted);">Configuration</span>
+          </div>
+          <div class="setting-item">
+            <div class="setting-info">
+              <h3>Établissement ID</h3>
+              <p>Requis pour démarrer le monitoring</p>
+            </div>
+            <input class="input" v-model="config.etablissementId" type="text" placeholder="UUID de l'établissement" />
+          </div>
+          <div class="status-summary">
+            <div class="status-chip">{{ isOnline ? 'En ligne' : 'Hors ligne' }}</div>
+            <div class="status-chip">API : {{ apiCallCount }}</div>
+            <div class="status-chip">Pend. sync : {{ pendingSyncCount }}</div>
+            <div class="status-chip">Durée : {{ formatHMS(sessionDuration) }}</div>
+          </div>
+          <button class="btn btn-secondary" @click="handleLogout">Déconnexion</button>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Historique</span>
+            <span style="font-size: 12px; color: var(--text-muted);">{{ eveningHistory.length }} piste(s)</span>
+          </div>
+          <div v-if="eveningHistory.length === 0" style="color: var(--text-muted); font-size: 14px;">Aucune musique enregistrée.</div>
+          <div v-else class="history-list">
+            <div v-for="track in eveningHistory" :key="track.id" class="history-item">
+              <div class="history-time">{{ formatTime(track.detectedAt) }}</div>
+              <div class="history-info">
+                <div class="history-title">{{ track.titre }}</div>
+                <div class="history-artist">{{ track.artiste }}</div>
+                <span class="history-method">{{ track.detectionMethod === 'local_change' ? 'Changement' : track.detectionMethod === 'search_change' ? 'Recherche' : track.detectionMethod === 'recheck_change' ? 'Recheck' : 'Initial' }}</span>
+              </div>
+              <div class="history-duration">{{ track.synced ? 'Sync' : 'Local' }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/meyda@5.6.0/dist/web/meyda.min.js"></script>
+  <script>
+    const { createApp, ref, reactive, computed, onMounted, onUnmounted, nextTick } = Vue;
+
+    // ===== UTILS =====
+    const formatHMS = (s) => {
+      if (!s || s < 0) s = 0;
+      s = Math.floor(s);
+      const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+      if (h > 0) return h + ':' + String(m).padStart(2,'0') + ':' + String(sec).padStart(2,'0');
+      return String(m).padStart(2,'0') + ':' + String(sec).padStart(2,'0');
+    };
+
+    const formatTime = (iso) => {
+      if (!iso) return '--:--';
+      const d = new Date(iso);
+      return d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    };
+
+    const formatCountdown = (s) => {
+      if (!s || s < 0) s = 0;
+      const m = Math.floor(s / 60), sec = Math.floor(s % 60);
+      return m + ':' + String(sec).padStart(2,'0');
+    };
+
+    const getInitials = (email) => {
+      if (!email) return '?';
+      const parts = email.split('@')[0].split(/[.\-_]/);
+      return parts.map(p => p[0] ? p[0].toUpperCase() : '').slice(0,2).join('') || '?';
+    };
+
+    // ===== STORAGE =====
+    const authStorage = {
+      getTokens: () => {
+        try {
+          const raw = localStorage.getItem('hmi_auth');
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (parsed.accessToken && parsed.expiresAt && Date.now() > parsed.expiresAt) {
+            return Object.assign({}, parsed, { expired: true });
+          }
+          return parsed;
+        } catch (e) { return null; }
+      },
+      setTokens: (tokens, expiresInMs) => {
+        expiresInMs = expiresInMs || 15 * 60 * 1000;
+        const data = {
+          accessToken: tokens.accessToken, refreshToken: tokens.refreshToken,
+          user: tokens.user, expiresAt: Date.now() + expiresInMs
+        };
+        localStorage.setItem('hmi_auth', JSON.stringify(data));
+      },
+      clear: () => localStorage.removeItem('hmi_auth'),
+      getUser: () => {
+        const t = authStorage.getTokens();
+        return t ? t.user : null;
+      }
+    };
+
+    const eveningStorage = {
+      KEY: 'hmi_evening_session',
+      load: () => {
+        try {
+          const raw = localStorage.getItem(eveningStorage.KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch (e) { return null; }
+      },
+      save: (session) => {
+        try { localStorage.setItem(eveningStorage.KEY, JSON.stringify(session)); } catch (e) {}
+      },
+      clear: () => localStorage.removeItem(eveningStorage.KEY)
+    };
+
+    const LOCAL_DB_FINGERPRINT_THRESHOLD = 0.95;
+    const LOCAL_DB_ENERGY_THRESHOLD = 0.20;
+    const cosineSimilarity = (a, b) => {
+      if (!a || !b || a.length !== b.length) return 0;
+      let dot = 0, normA = 0, normB = 0;
+      for (let i = 0; i < a.length; i++) {
+        dot += a[i] * b[i];
+        normA += a[i] * a[i];
+        normB += b[i] * b[i];
+      }
+      if (normA === 0 || normB === 0) return 0;
+      return dot / (Math.sqrt(normA) * Math.sqrt(normB));
+    };
+
+    const localTrackDatabase = {
+      KEY: 'hmi_local_track_db',
+      load: () => {
+        try {
+          const raw = localStorage.getItem(localTrackDatabase.KEY);
+          return raw ? JSON.parse(raw) : [];
+        } catch (e) {
+          return [];
+        }
+      },
+      save: (entries) => {
+        try { localStorage.setItem(localTrackDatabase.KEY, JSON.stringify(entries)); } catch (e) {}
+      },
+      addOrUpdateEntry: (track, fingerprint) => {
+        if (!track || !fingerprint || !fingerprint.spectrum) return;
+        const entries = localTrackDatabase.load();
+        const matchKey = track.isrc || (track.titre && track.artiste ? (track.titre.toLowerCase() + '|' + track.artiste.toLowerCase()) : null);
+        let existing = null;
+        if (matchKey) {
+          existing = entries.find(e => (e.isrc && track.isrc && e.isrc === track.isrc) ||
+            (e.titre && e.artiste && track.titre && track.artiste &&
+             e.titre.toLowerCase() === track.titre.toLowerCase() &&
+             e.artiste.toLowerCase() === track.artiste.toLowerCase()));
+        }
+        const entry = {
+          id: existing ? existing.id : ((window.crypto && window.crypto.randomUUID) ? window.crypto.randomUUID() : Date.now().toString()),
+          titre: track.titre || '', artiste: track.artiste || '', album: track.album || '',
+          genre: track.genre || '', label: track.label || '', isrc: track.isrc || '',
+          confidence: track.confidence || 0.85, provider: track.provider || 'local',
+          fingerprint: {
+            spectrum: fingerprint.spectrum ? Array.from(fingerprint.spectrum) : null,
+            mfcc: fingerprint.mfcc ? Array.from(fingerprint.mfcc) : null,
+            chroma: fingerprint.chroma ? Array.from(fingerprint.chroma) : null,
+            energy: typeof fingerprint.energy === 'number' ? fingerprint.energy : 0
+          },
+          updatedAt: new Date().toISOString()
+        };
+        if (existing) {
+          const index = entries.indexOf(existing);
+          entries[index] = Object.assign({}, existing, entry);
+        } else {
+          entries.push(entry);
+        }
+        localTrackDatabase.save(entries);
+      },
+      findBestMatch: (current) => {
+        if (!current || (!current.spectrum && !current.mfcc && !current.chroma)) return null;
+        const entries = localTrackDatabase.load();
+        if (!entries.length) return null;
+
+        const weights = { spectrum: 0.5, mfcc: 0.3, chroma: 0.15 };
+        let best = null;
+
+        for (let i = 0; i < entries.length; i++) {
+          const entry = entries[i];
+          const fingerprint = entry.fingerprint;
+          if (!fingerprint || !fingerprint.spectrum) continue;
+
+          let totalWeight = 0;
+          let scoreSum = 0;
+
+          if (fingerprint.spectrum && current.spectrum) {
+            const sim = cosineSimilarity(Float32Array.from(fingerprint.spectrum), current.spectrum);
+            scoreSum += sim * weights.spectrum;
+            totalWeight += weights.spectrum;
+          }
+          if (fingerprint.mfcc && current.mfcc) {
+            const sim = cosineSimilarity(Float32Array.from(fingerprint.mfcc), current.mfcc);
+            scoreSum += sim * weights.mfcc;
+            totalWeight += weights.mfcc;
+          }
+          if (fingerprint.chroma && current.chroma) {
+            const sim = cosineSimilarity(Float32Array.from(fingerprint.chroma), current.chroma);
+            scoreSum += sim * weights.chroma;
+            totalWeight += weights.chroma;
+          }
+
+          if (totalWeight === 0) continue;
+
+          const combinedSim = scoreSum / totalWeight;
+          const energyDelta = (typeof fingerprint.energy === 'number' && typeof current.energy === 'number' && fingerprint.energy > 0)
+            ? Math.abs(current.energy - fingerprint.energy) / Math.max(fingerprint.energy, 0.05)
+            : 0;
+
+          const isMatch = combinedSim >= LOCAL_DB_FINGERPRINT_THRESHOLD && energyDelta <= LOCAL_DB_ENERGY_THRESHOLD;
+          if (isMatch && (!best || combinedSim > best.combinedSim)) {
+            best = {
+              track: entry,
+              combinedSim,
+              energyDelta,
+              source: 'local_db'
+            };
+          }
+        }
+        return best;
+      }
+    };
+
+    // ===== SPECTRAL ANALYZER (unchanged) =====
+    class SpectralAnalyzer {
+      constructor() {
+        this.bands = 32;
+        this.similarityThreshold = 0.96;
+        this.consecutiveRequired = 1;
+        this.spectrumHistory = [];
+        this.referenceSpectrum = null;
+        this.referenceEnergy = null;
+        this.lastSpectrum = null;
+        this.consecutiveLowSimilarity = 0;
+        this.maxHistorySize = 12;
+        this.referenceWindowSize = 6;
+        this.recentWindowSize = 2;
+        this.silenceThreshold = 0.025;
+        this.silenceFramesRequired = 4;
+        this.silenceFrames = 0;
+        this.changeThreshold = 60;
+        this.suspicionThreshold = 40;
+        this.sampleRate = 44100;
+        this.mfccCount = 13;
+        this.melBands = 26;
+      }
+
+      analyze(analyserNode) {
+        const dataArray = new Uint8Array(analyserNode.frequencyBinCount);
+        analyserNode.getByteFrequencyData(dataArray);
+        const result = new Float32Array(this.bands);
+        const binSize = Math.max(1, Math.floor(dataArray.length / this.bands));
+        let totalEnergy = 0;
+        for (let i = 0; i < dataArray.length; i++) totalEnergy += dataArray[i] / 255;
+        for (let i = 0; i < this.bands; i++) {
+          let sum = 0;
+          for (let j = 0; j < binSize; j++) {
+            const index = i * binSize + j;
+            if (index < dataArray.length) sum += dataArray[index];
+          }
+          result[i] = sum / binSize / 255;
+        }
+        const chroma = this.computeChromaFromFFT(dataArray, analyserNode.context ? analyserNode.context.sampleRate : this.sampleRate);
+        const mfcc = this.computeMFCCFromFFT(dataArray, analyserNode.context ? analyserNode.context.sampleRate : this.sampleRate);
+        return { spectrum: result, energy: totalEnergy / dataArray.length, flux: 0, chroma, mfcc };
+      }
+
+      addSample(sample) {
+        const normalized = sample && sample.spectrum ? sample : {
+          spectrum: sample, energy: this.calculateEnergy(sample), flux: 0
+        };
+        normalized.flux = this.lastSpectrum
+          ? this.calculateSpectralFlux(this.lastSpectrum, normalized.spectrum) : 0;
+        if (normalized.energy < this.silenceThreshold) this.silenceFrames++;
+        else this.silenceFrames = 0;
+        this.lastSpectrum = Float32Array.from(normalized.spectrum);
+        this.spectrumHistory.push(normalized);
+        if (this.spectrumHistory.length > this.maxHistorySize) this.spectrumHistory.shift();
+      }
+
+      getAverageMFCC(limit) {
+        if (this.spectrumHistory.length === 0) return null;
+        const window = this.spectrumHistory.slice(-(limit || this.referenceWindowSize));
+        if (!window[0].mfcc) return null;
+        const avg = new Float32Array(window[0].mfcc.length);
+        for (let i = 0; i < window.length; i++) { const m = window[i].mfcc; for (let j = 0; j < m.length; j++) avg[j] += m[j]; }
+        for (let k = 0; k < avg.length; k++) avg[k] /= window.length;
+        return avg;
+      }
+
+      getAverageChroma(limit) {
+        if (this.spectrumHistory.length === 0) return null;
+        const window = this.spectrumHistory.slice(-(limit || this.referenceWindowSize));
+        if (!window[0].chroma) return null;
+        const avg = new Float32Array(window[0].chroma.length);
+        for (let i = 0; i < window.length; i++) { const c = window[i].chroma; for (let j = 0; j < c.length; j++) avg[j] += c[j]; }
+        for (let k = 0; k < avg.length; k++) avg[k] /= window.length;
+        return avg;
+      }
+
+      hzToMel(hz) { return 2595 * Math.log10(1 + hz / 700); }
+      melToHz(mel) { return 700 * (Math.pow(10, mel / 2595) - 1); }
+
+      melFilterBank(binMagnitudes, sampleRate, melBands) {
+        melBands = melBands || this.melBands;
+        const fftSize = binMagnitudes.length * 2;
+        const lowMel = this.hzToMel(0), highMel = this.hzToMel(sampleRate / 2);
+        const melPoints = new Float32Array(melBands + 2);
+        for (let i = 0; i < melPoints.length; i++) melPoints[i] = lowMel + (highMel - lowMel) * i / (melPoints.length - 1);
+        const hzPoints = new Float32Array(melPoints.length);
+        for (let i = 0; i < melPoints.length; i++) hzPoints[i] = this.melToHz(melPoints[i]);
+        const binPoints = new Int32Array(melPoints.length);
+        for (let i = 0; i < binPoints.length; i++) binPoints[i] = Math.floor((hzPoints[i] / sampleRate) * fftSize);
+        const filters = [];
+        for (let m = 1; m <= melBands; m++) {
+          const f_m_minus = binPoints[m-1], f_m = binPoints[m], f_m_plus = binPoints[m+1];
+          const filter = new Float32Array(binMagnitudes.length);
+          for (let k = 0; k < binMagnitudes.length; k++) {
+            if (k < f_m_minus) filter[k] = 0;
+            else if (k >= f_m_minus && k < f_m) filter[k] = (k - f_m_minus) / Math.max(1, (f_m - f_m_minus));
+            else if (k >= f_m && k < f_m_plus) filter[k] = (f_m_plus - k) / Math.max(1, (f_m_plus - f_m));
+            else filter[k] = 0;
+          }
+          filters.push(filter);
+        }
+        const melEnergies = new Float32Array(melBands);
+        for (let m = 0; m < melBands; m++) {
+          let sum = 0;
+          const filt = filters[m];
+          for (let k = 0; k < binMagnitudes.length; k++) sum += filt[k] * binMagnitudes[k];
+          melEnergies[m] = sum;
+        }
+        return melEnergies;
+      }
+
+      dct(vector) {
+        const N = vector.length;
+        const result = new Float32Array(N);
+        for (let k = 0; k < N; k++) {
+          let sum = 0;
+          for (let n = 0; n < N; n++) sum += vector[n] * Math.cos(Math.PI * k * (2*n+1) / (2*N));
+          result[k] = sum;
+        }
+        return result;
+      }
+
+      computeMFCCFromFFT(binMagnitudes, sampleRate) {
+        try {
+          const melE = this.melFilterBank(binMagnitudes, sampleRate, this.melBands);
+          for (let i = 0; i < melE.length; i++) melE[i] = Math.log10(Math.max(melE[i], 1e-8));
+          const cep = this.dct(melE);
+          const mfcc = new Float32Array(this.mfccCount);
+          for (let i = 0; i < this.mfccCount && i < cep.length; i++) mfcc[i] = cep[i];
+          return mfcc;
+        } catch (e) { return null; }
+      }
+
+      computeChromaFromFFT(binMagnitudes, sampleRate) {
+        const chroma = new Float32Array(12);
+        const fftSize = binMagnitudes.length * 2;
+        for (let k = 0; k < binMagnitudes.length; k++) {
+          const freq = k * sampleRate / fftSize;
+          if (freq < 40) continue;
+          const midi = 69 + 12 * Math.log2(freq / 440);
+          const pitchClass = Math.round(midi) % 12;
+          if (isFinite(pitchClass) && pitchClass >= 0 && pitchClass < 12) chroma[(pitchClass+12)%12] += binMagnitudes[k];
+        }
+        const s = chroma.reduce((a,b) => a+b, 0) || 1;
+        for (let i = 0; i < 12; i++) chroma[i] /= s;
+        return chroma;
+      }
+
+      getAverageSpectrum(limit) {
+        if (this.spectrumHistory.length === 0) return null;
+        const window = this.spectrumHistory.slice(-(limit || this.referenceWindowSize));
+        const avg = new Float32Array(window[0].spectrum.length);
+        for (let i = 0; i < window.length; i++) { const s = window[i].spectrum; for (let j = 0; j < s.length; j++) avg[j] += s[j]; }
+        for (let k = 0; k < avg.length; k++) avg[k] /= window.length;
+        return avg;
+      }
+
+      getAverageEnergy(limit) {
+        const window = this.spectrumHistory.slice(-(limit || this.referenceWindowSize));
+        if (window.length === 0) return null;
+        let sum = 0;
+        for (let i = 0; i < window.length; i++) sum += window[i].energy;
+        return sum / window.length;
+      }
+
+      averageField(window, field) {
+        if (!window || window.length === 0) return 0;
+        let sum = 0;
+        for (let i = 0; i < window.length; i++) sum += window[i][field] || 0;
+        return sum / window.length;
+      }
+
+      calculateEnergy(spectrum) {
+        if (!spectrum || spectrum.length === 0) return 0;
+        let sum = 0;
+        for (let i = 0; i < spectrum.length; i++) sum += spectrum[i];
+        return sum / spectrum.length;
+      }
+
+      calculateSpectralFlux(previous, current) {
+        if (!previous || !current || previous.length !== current.length) return 0;
+        let sum = 0;
+        for (let i = 0; i < current.length; i++) {
+          const diff = Math.max(0, current[i] - previous[i]);
+          sum += diff * diff;
+        }
+        return Math.sqrt(sum / current.length);
+      }
+
+      calculateSpectrumDelta(previous, current) {
+        if (!previous || !current || previous.length !== current.length) return 0;
+        let sum = 0;
+        for (let i = 0; i < current.length; i++) sum += Math.abs(current[i] - previous[i]);
+        return sum / current.length;
+      }
+
+      clamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
+
+      cosineSimilarity(a, b) {
+        if (!a || !b || a.length !== b.length) return 0;
+        let dot = 0, normA = 0, normB = 0;
+        for (let i = 0; i < a.length; i++) { dot += a[i]*b[i]; normA += a[i]*a[i]; normB += b[i]*b[i]; }
+        if (normA === 0 || normB === 0) return 0;
+        return dot / (Math.sqrt(normA) * Math.sqrt(normB));
+      }
+
+      checkForChange() {
+        if (!this.referenceSpectrum || this.spectrumHistory.length < this.recentWindowSize) {
+          return { changed: false, similarity: 1, stability: 1, changeScore: 0,
+                   silenceDetected: this.silenceFrames >= this.silenceFramesRequired };
+        }
+        const recentWindow = this.spectrumHistory.slice(-this.recentWindowSize);
+        const currentAvg = new Float32Array(recentWindow[0].spectrum.length);
+        for (let i = 0; i < recentWindow.length; i++) { const s = recentWindow[i].spectrum; for (let j = 0; j < s.length; j++) currentAvg[j] += s[j]; }
+        for (let k = 0; k < currentAvg.length; k++) currentAvg[k] /= recentWindow.length;
+
+        const similarity = this.cosineSimilarity(this.referenceSpectrum, currentAvg);
+        const spectrumDelta = this.calculateSpectrumDelta(this.referenceSpectrum, currentAvg);
+        const currentEnergy = this.averageField(recentWindow, 'energy');
+        const currentFlux = this.averageField(recentWindow, 'flux');
+        const referenceEnergy = this.referenceEnergy || this.getAverageEnergy();
+        const energyDelta = referenceEnergy ? Math.abs(currentEnergy - referenceEnergy) / Math.max(referenceEnergy, 0.05) : 0;
+
+        const cosineScore = this.clamp((this.similarityThreshold - similarity) / 0.18, 0, 1);
+        const deltaScore = this.clamp(spectrumDelta / 0.08, 0, 1);
+        const spectrumScore = Math.max(cosineScore, deltaScore);
+        const fluxScore = this.clamp((currentFlux - 0.012) / 0.07, 0, 1);
+        const volumeScore = this.clamp(energyDelta / 0.35, 0, 1);
+        const silenceScore = this.silenceFrames >= this.silenceFramesRequired
+          ? 1 : this.clamp((this.silenceThreshold * 2 - currentEnergy) / this.silenceThreshold, 0, 1);
+
+        const changeScore = Math.round(spectrumScore*30 + fluxScore*30 + volumeScore*20 + silenceScore*20);
+        const strongSignals = [spectrumScore, fluxScore, volumeScore, silenceScore].filter(s => s >= 0.55).length;
+        const stability = this.clamp(1 - (changeScore / 100), 0, 1);
+
+        if (changeScore >= this.changeThreshold || (changeScore >= this.suspicionThreshold && strongSignals >= 2)) {
+          this.consecutiveLowSimilarity++;
+        } else {
+          this.consecutiveLowSimilarity = Math.max(0, this.consecutiveLowSimilarity - 1);
+        }
+
+        return {
+          changed: this.consecutiveLowSimilarity >= this.consecutiveRequired,
+          similarity, stability, changeScore,
+          silenceDetected: this.silenceFrames >= this.silenceFramesRequired,
+          signals: { spectrum: spectrumScore, flux: fluxScore, volume: volumeScore, silence: silenceScore }
+        };
+      }
+
+      setReference(spectrum) {
+        this.referenceSpectrum = spectrum ? Float32Array.from(spectrum) : null;
+        this.referenceEnergy = this.getAverageEnergy(this.referenceWindowSize);
+        this.consecutiveLowSimilarity = 0;
+        this.silenceFrames = 0;
+      }
+
+      clearReference() {
+        this.referenceSpectrum = null;
+        this.referenceEnergy = null;
+        this.consecutiveLowSimilarity = 0;
+      }
+
+      reset() {
+        this.spectrumHistory = [];
+        this.referenceSpectrum = null;
+        this.referenceEnergy = null;
+        this.lastSpectrum = null;
+        this.consecutiveLowSimilarity = 0;
+        this.silenceFrames = 0;
+      }
+    }
+
+    // ===== MEYDA FEATURE STORE =====
+    // Accumulates a sliding window of Meyda feature frames and computes
+    // averaged vectors for comparison.
+    class MeydaFeatureStore {
+      constructor(windowSize) {
+        this.windowSize = windowSize || 8;
+        this.frames = [];
+        // Reference snapshot captured when a track locks in
+        this.referenceFeatures = null;
+      }
+
+      // Called by the Meyda callback on every frame
+      addFrame(features) {
+        if (!features) return;
+        this.frames.push(features);
+        if (this.frames.length > this.windowSize) this.frames.shift();
+      }
+
+      // Average a numeric feature across the window
+      _avgScalar(key) {
+        if (this.frames.length === 0) return null;
+        let sum = 0, count = 0;
+        for (let i = 0; i < this.frames.length; i++) {
+          const v = this.frames[i][key];
+          if (v !== null && v !== undefined && isFinite(v)) { sum += v; count++; }
+        }
+        return count > 0 ? sum / count : null;
+      }
+
+      // Average a Float32Array / array feature across the window
+      _avgVector(key) {
+        const valid = this.frames.filter(f => f[key] && f[key].length > 0);
+        if (valid.length === 0) return null;
+        const len = valid[0][key].length;
+        const avg = new Float32Array(len);
+        for (let i = 0; i < valid.length; i++) {
+          const arr = valid[i][key];
+          for (let j = 0; j < len; j++) avg[j] += (isFinite(arr[j]) ? arr[j] : 0);
+        }
+        for (let j = 0; j < len; j++) avg[j] /= valid.length;
+        return avg;
+      }
+
+      // Returns a snapshot of averaged features over the current window
+      getSnapshot() {
+        return {
+          rms:            this._avgScalar('rms'),
+          zcr:            this._avgScalar('zcr'),
+          energy:         this._avgScalar('energy'),
+          spectralCentroid: this._avgScalar('spectralCentroid'),
+          spectralRolloff:  this._avgScalar('spectralRolloff'),
+          spectralSpread:   this._avgScalar('spectralSpread'),
+          mfcc:           this._avgVector('mfcc'),
+          chroma:         this._avgVector('chroma'),
+          capturedAt:     Date.now()
+        };
+      }
+
+      // Capture the current snapshot as the locked-track reference
+      captureReference() {
+        this.referenceFeatures = this.getSnapshot();
+        console.log('â—ˆ Meyda reference captured:', {
+          rms: this.referenceFeatures.rms ? this.referenceFeatures.rms.toFixed(4) : 'n/a',
+          centroid: this.referenceFeatures.spectralCentroid ? this.referenceFeatures.spectralCentroid.toFixed(1) : 'n/a'
+        });
+      }
+
+      // Clears accumulated frames and reference
+      reset() {
+        this.frames = [];
+        this.referenceFeatures = null;
+      }
+
+      clearReference() {
+        this.referenceFeatures = null;
+      }
+
+      // Cosine similarity between two typed arrays
+      _cosine(a, b) {
+        if (!a || !b || a.length !== b.length) return 0;
+        let dot = 0, na = 0, nb = 0;
+        for (let i = 0; i < a.length; i++) {
+          dot += a[i] * b[i];
+          na  += a[i] * a[i];
+          nb  += b[i] * b[i];
+        }
+        if (na === 0 || nb === 0) return 0;
+        return dot / (Math.sqrt(na) * Math.sqrt(nb));
+      }
+
+      // Returns a 0-1 similarity score between current window and reference.
+      // Uses MFCC (weight 0.45) + chroma (weight 0.30) + spectral centroid (0.15) + energy (0.10)
+      // Returns null if reference is not set or not enough data.
+      computeSimilarity() {
+        if (!this.referenceFeatures) return null;
+        const current = this.getSnapshot();
+        let score = 0, totalW = 0;
+
+        // MFCC cosine similarity
+        if (this.referenceFeatures.mfcc && current.mfcc) {
+          const sim = this._cosine(this.referenceFeatures.mfcc, current.mfcc);
+          score  += sim * 0.45;
+          totalW += 0.45;
+        }
+
+        // Chroma cosine similarity
+        if (this.referenceFeatures.chroma && current.chroma) {
+          const sim = this._cosine(this.referenceFeatures.chroma, current.chroma);
+          score  += sim * 0.30;
+          totalW += 0.30;
+        }
+
+        // Spectral centroid (normalised difference â†’ similarity)
+        if (this.referenceFeatures.spectralCentroid != null && current.spectralCentroid != null) {
+          const ref = this.referenceFeatures.spectralCentroid;
+          const cur = current.spectralCentroid;
+          const diff = Math.abs(cur - ref) / Math.max(ref, 1);
+          const sim  = Math.max(0, 1 - diff * 3); // diff > 0.33 â†’ 0
+          score  += sim * 0.15;
+          totalW += 0.15;
+        }
+
+        // Energy (RMS) ratio
+        if (this.referenceFeatures.rms != null && current.rms != null) {
+          const ref = this.referenceFeatures.rms;
+          const cur = current.rms;
+          const diff = Math.abs(cur - ref) / Math.max(ref, 0.001);
+          const sim  = Math.max(0, 1 - diff * 2);
+          score  += sim * 0.10;
+          totalW += 0.10;
+        }
+
+        return totalW > 0 ? score / totalW : null;
+      }
+    }
+
+    // ===== APP =====
+    createApp({
+      setup() {
+        const ANALYSIS_INTERVAL = 500;
+        const MIN_CONFIDENCE = 0.6;
+        const apiBaseUrl = 'http://localhost:3000/v1';
+
+        const ENERGY_THRESHOLD = 0.20;
+        const FINGERPRINT_THRESHOLD = 0.95;
+        const AUTO_UNLOCK_INTERVAL = 10000;
+        const TARGET_BLOB_DURATION = 15000;
+
+        // Meyda: weight of Meyda score vs SpectralAnalyzer score in the hybrid
+        // comparison used for checkForChange (locked state) and auto-unlock.
+        // 0.25 = 25% Meyda + 75% original SpectralAnalyzer (reduced to prevent false triggers).
+        const MEYDA_WEIGHT = 0.25;
+        // Minimum frames in MeydaFeatureStore before it contributes to decisions
+        const MEYDA_MIN_FRAMES = 4;
+        // Features requested from Meyda
+        const MEYDA_FEATURES = ['rms', 'zcr', 'energy', 'spectralCentroid', 'spectralRolloff',
+                                 'spectralSpread', 'mfcc', 'chroma'];
+
+        // STATE
+        const isAuthenticated = ref(false);
+        const loadingAuth = ref(false);
+        const authError = ref('');
+        const loginForm = reactive({ email: '', password: '' });
+        const user = ref(authStorage.getUser());
+        const userEmail = computed(() => (user.value && (user.value.email || user.value.username)) || 'Utilisateur');
+        const userInitials = computed(() => getInitials(userEmail.value));
+
+        const showSettings = ref(true);
+        const isOnline = ref(navigator.onLine);
+        const errorMessage = ref('');
+        const waveformCanvas = ref(null);
+
+        const config = reactive({
+          etablissementId: localStorage.getItem('hmi_etablissement_id') || ''
+        });
+
+        const isMonitoring = ref(false);
+        const monitorState = ref('idle');
+        const sessionStartTime = ref(null);
+        const sessionDuration = ref(0);
+        const currentTrack = ref(null);
+        const currentTrackStartedAt = ref(null);
+        const currentTrackElapsed = ref(0);
+        const eveningHistory = ref([]);
+        const apiCallCount = ref(0);
+        const pendingSyncCount = ref(0);
+        const spectralStability = ref(1);
+
+        // Meyda reactive state for UI
+        const meydaReady = ref(false);
+        const meydaMfccSim = ref(0);
+        const hybridScore = ref(1);
+        const meydaLive = reactive({ rms: 'â€”', zcr: 'â€”', centroid: 'â€”', rolloff: 'â€”', chromaSim: 'â€”' });
+
+        let sessionTimerId = null;
+        let analysisTimerId = null;
+        let searchTimerId = null;
+        let animFrameId = null;
+        let mediaStream = null;
+        let audioContext = null;
+        let analyser = null;
+        let mediaRecorder = null;
+        let firstCaptureReceived = false;
+        let lastAudioBlob = null;
+        let audioChunks = [];
+        let currentBlobChunks = [];
+        let webmHeaderChunk = null; // preserved header chunk for building fresh blobs
+        let isApiCallInProgress = false;
+        let lastApiCallTime = 0;
+        let pendingApiTrigger = null;
+        let lockTimerId = null;
+        let cachedTrackFingerprint = null;
+        let lastComparisonTime = 0;
+        let fingerprintRefreshCounter = 0;
+        let lastApiTrack = null;
+        let lastUnlockCheck = 0;
+        const FINGERPRINT_REFRESH_CYCLES = 3;
+
+        // Meyda instance and store
+        let meydaAnalyzer = null;
+        const meydaStore = new MeydaFeatureStore(8);
+
+        const analyzer = new SpectralAnalyzer();
+
+        const canToggleMonitoring = computed(() => !!config.etablissementId);
+        const spectralStabilityClass = computed(() => {
+          if (spectralStability.value > 0.7) return 'good';
+          if (spectralStability.value > 0.4) return 'warning';
+          return 'danger';
+        });
+
+        const saveConfig = () => { localStorage.setItem('hmi_etablissement_id', config.etablissementId); };
+
+        const saveEveningSession = () => {
+          const session = {
+            sessionId: sessionStartTime.value ? 'night_' + sessionStartTime.value : null,
+            startTime: sessionStartTime.value,
+            tracks: eveningHistory.value
+          };
+          eveningStorage.save(session);
+        };
+
+        const loadEveningSession = () => {
+          const session = eveningStorage.load();
+          if (session && session.tracks) {
+            eveningHistory.value = session.tracks;
+            pendingSyncCount.value = session.tracks.filter(t => !t.synced).length;
+          }
+        };
+
+        const getAuthHeader = () => {
+          const tokens = authStorage.getTokens();
+          return tokens && tokens.accessToken ? { 'Authorization': 'Bearer ' + tokens.accessToken } : {};
+        };
+
+        const fetchWithAuth = async (url, options = {}, retry = true) => {
+          const headers = Object.assign({}, options.headers || {}, getAuthHeader());
+          const response = await fetch(url, Object.assign({}, options, { headers }));
+          if (response.ok) return response;
+          if (response.status === 401 && retry) {
+            try {
+              await api.refreshAccessToken();
+              const retryHeaders = Object.assign({}, options.headers || {}, getAuthHeader());
+              return await fetch(url, Object.assign({}, options, { headers: retryHeaders }));
+            } catch (refreshError) {
+              return response;
+            }
+          }
+          return response;
+        };
+
+        // ===== MEYDA HELPERS =====
+
+        /**
+         * Start Meyda analyzer, connected to the existing audioContext + sourceNode.
+         * Meyda callbacks run on every audio buffer and push frames into meydaStore.
+         */
+        const startMeyda = (sourceNode, ctx) => {
+          if (typeof Meyda === 'undefined') {
+            console.warn('â—ˆ Meyda not loaded â€“ skipping');
+            return;
+          }
+          try {
+            // bufferSize must be a power of 2; 512 gives ~11ms at 44100 Hz
+            meydaAnalyzer = Meyda.createMeydaAnalyzer({
+              audioContext: ctx,
+              source: sourceNode,
+              bufferSize: 512,
+              featureExtractors: MEYDA_FEATURES,
+              callback: (features) => {
+                if (!features) return;
+                meydaStore.addFrame(features);
+
+                // Update live display metrics (throttled to avoid Vue overhead)
+                if (meydaStore.frames.length % 4 === 0) {
+                  meydaLive.rms     = features.rms      != null ? features.rms.toFixed(4)      : 'â€”';
+                  meydaLive.zcr     = features.zcr      != null ? features.zcr.toFixed(0)       : 'â€”';
+                  meydaLive.centroid= features.spectralCentroid != null ? features.spectralCentroid.toFixed(0) : 'â€”';
+                  meydaLive.rolloff = features.spectralRolloff  != null ? features.spectralRolloff.toFixed(0)  : 'â€”';
+
+                  // Chroma similarity vs reference (if available)
+                  const sim = meydaStore.computeSimilarity();
+                  if (sim !== null) {
+                    meydaMfccSim.value = parseFloat(sim.toFixed(3));
+                    meydaLive.chromaSim = (sim * 100).toFixed(0) + '%';
+                  } else {
+                    meydaLive.chromaSim = 'â€”';
+                  }
+                }
+              }
+            });
+            meydaAnalyzer.start();
+            meydaReady.value = true;
+            console.log('â—ˆ Meyda analyzer started (bufferSize=512, features:', MEYDA_FEATURES.join(', ') + ')');
+          } catch (e) {
+            console.warn('â—ˆ Meyda init failed:', e);
+            meydaReady.value = false;
+          }
+        };
+
+        const stopMeyda = () => {
+          if (meydaAnalyzer) {
+            try { meydaAnalyzer.stop(); } catch (e) {}
+            meydaAnalyzer = null;
+          }
+          meydaStore.reset();
+          meydaReady.value = false;
+          meydaMfccSim.value = 0;
+          hybridScore.value = 1;
+        };
+
+        /**
+         * Compute a hybrid change score blending SpectralAnalyzer + Meyda.
+         * Returns a score in [0, 1] where higher = more different from reference.
+         *
+         * changeResult: output of SpectralAnalyzer.checkForChange()
+         * Returns { hybridChanged, hybridChangeScore, meydaSim }
+         */
+        const computeHybridChange = (changeResult) => {
+          const spectralScore = changeResult.changeScore / 100; // 0-1
+
+          if (!meydaReady.value || meydaStore.frames.length < MEYDA_MIN_FRAMES) {
+            // Meyda not ready yet: use spectral only
+            hybridScore.value = parseFloat((1 - spectralScore).toFixed(3));
+            return {
+              hybridChanged: changeResult.changed,
+              hybridChangeScore: changeResult.changeScore,
+              meydaSim: null
+            };
+          }
+
+          const meydaSim = meydaStore.computeSimilarity();
+          if (meydaSim === null) {
+            hybridScore.value = parseFloat((1 - spectralScore).toFixed(3));
+            return {
+              hybridChanged: changeResult.changed,
+              hybridChangeScore: changeResult.changeScore,
+              meydaSim: null
+            };
+          }
+
+          const meydaChangeFraction = 1 - meydaSim; // 0 = same, 1 = totally different
+
+          // Weighted blend: original SpectralAnalyzer score (0-100 range) stays dominant
+          // We convert meydaChangeFraction to the same 0-100 scale for blending
+          const blendedScore = (changeResult.changeScore * (1 - MEYDA_WEIGHT)) +
+                               (meydaChangeFraction * 100 * MEYDA_WEIGHT);
+
+          const blendedStability = analyzer.clamp(1 - blendedScore / 100, 0, 1);
+          hybridScore.value = parseFloat(blendedStability.toFixed(3));
+
+          // Decide changed using the blended score against the same threshold
+          const strongSignals = changeResult.signals
+            ? Object.values(changeResult.signals).filter(s => s >= 0.55).length : 0;
+          const meydaStrongChange = meydaChangeFraction >= 0.30; // 30% Meyda divergence is significant
+
+          const hybridChanged =
+            (blendedScore >= analyzer.changeThreshold) ||
+            (blendedScore >= analyzer.suspicionThreshold && strongSignals >= 2) ||
+            (meydaStrongChange && changeResult.changeScore >= analyzer.suspicionThreshold);
+
+          console.log('â—ˆ Hybrid: spectral=' + changeResult.changeScore.toFixed(1) +
+                      ' meyda_sim=' + (meydaSim*100).toFixed(1) + '%' +
+                      ' blend=' + blendedScore.toFixed(1) +
+                      ' changed=' + hybridChanged);
+
+          return { hybridChanged, hybridChangeScore: blendedScore, meydaSim };
+        };
+
+        /**
+         * Compute hybrid fingerprint similarity for auto-unlock.
+         * Blends SpectralAnalyzer cosine similarities with Meyda similarity.
+         * Returns { isSameMusic, combinedSim, meydaSim }
+         */
+        const computeHybridFingerprintSim = (spectralCombined) => {
+          if (!meydaReady.value || meydaStore.frames.length < MEYDA_MIN_FRAMES || !meydaStore.referenceFeatures) {
+            return { isSameMusic: spectralCombined >= FINGERPRINT_THRESHOLD, combinedSim: spectralCombined, meydaSim: null };
+          }
+
+          const meydaSim = meydaStore.computeSimilarity();
+          if (meydaSim === null) {
+            return { isSameMusic: spectralCombined >= FINGERPRINT_THRESHOLD, combinedSim: spectralCombined, meydaSim: null };
+          }
+
+          const blended = spectralCombined * (1 - MEYDA_WEIGHT) + meydaSim * MEYDA_WEIGHT;
+
+          // Both must agree: Meyda alone can veto a "same music" decision
+          // if it is very sure (< 0.70 similarity) music changed, but only if spectral is also below threshold
+          const meydaVeto = meydaSim < 0.70 && spectralCombined < FINGERPRINT_THRESHOLD - 0.05;
+
+          console.log('â—ˆ Fingerprint hybrid: spectral=' + (spectralCombined*100).toFixed(1) + '%' +
+                      ' meyda=' + (meydaSim*100).toFixed(1) + '%' +
+                      ' blend=' + (blended*100).toFixed(1) + '%' +
+                      (meydaVeto ? ' MEYDA_VETO' : ''));
+
+          return {
+            isSameMusic: blended >= FINGERPRINT_THRESHOLD && !meydaVeto,
+            combinedSim: blended,
+            meydaSim
+          };
+        };
+
+        // API CLIENT
+        const api = {
+          login: (email, password) => {
+            return fetch(apiBaseUrl + '/auth/login', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ email, password })
+            }).then(res => {
+              if (!res.ok) throw new Error(res.status === 401 ? 'Identifiants invalides' : (res.status === 403 ? 'Compte bloqué' : 'Erreur ' + res.status));
+              return res.json();
+            }).then(data => {
+              authStorage.setTokens({
+                accessToken: data.accessToken, refreshToken: data.refreshToken,
+                user: data.user || { email, username: email }
+              }, data.expiresIn ? data.expiresIn * 1000 : undefined);
+              return data;
+            });
+          },
+          refreshAccessToken: () => {
+            const tokens = authStorage.getTokens();
+            if (!tokens || !tokens.refreshToken) throw new Error('No refresh token');
+            return fetch(apiBaseUrl + '/auth/refresh', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ refreshToken: tokens.refreshToken })
+            }).then(res => {
+              if (!res.ok) { authStorage.clear(); throw new Error('Refresh failed'); }
+              return res.json();
+            }).then(data => {
+              authStorage.setTokens({
+                accessToken: data.accessToken, refreshToken: data.refreshToken || tokens.refreshToken, user: tokens.user
+              }, data.expiresIn ? data.expiresIn * 1000 : undefined);
+              return data;
+            });
+          },
+          identify: (audioBlob) => {
+            const formData = new FormData();
+            formData.append('audio', audioBlob, 'capture_' + Date.now() + '.webm');
+            formData.append('etablissementId', config.etablissementId);
+            formData.append('duree', '15');
+            formData.append('capturedAt', new Date().toISOString());
+            return fetchWithAuth(apiBaseUrl + '/audio/capturer', {
+              method: 'POST', body: formData
+            }).then(res => {
+              if (!res.ok) {
+                if (res.status === 401) { handleLogout(); throw new Error('Session expirée'); }
+                throw new Error('API ' + res.status);
+              }
+              apiCallCount.value++;
+              lastApiCallTime = Date.now();
+              return res.json();
+            });
+          },
+          syncBatch: (captures) => {
+            if (!captures || captures.length === 0) return Promise.resolve();
+            return fetchWithAuth(apiBaseUrl + '/audio/sync', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ captures })
+            }).then(res => {
+              if (!res.ok) {
+                if (res.status === 401) { handleLogout(); throw new Error('Session expirée'); }
+                throw new Error('Sync ' + res.status);
+              }
+              return res.json();
+            });
+          }
+        };
+
+        // TRACK MANAGEMENT
+        const isDuplicateTrack = (newTrack) => {
+          if (!newTrack) return false;
+          const last = eveningHistory.value[eveningHistory.value.length - 1];
+          if (!last) return false;
+          if (newTrack.isrc && last.isrc && newTrack.isrc === last.isrc) return true;
+          if (newTrack.titre && last.titre && newTrack.artiste && last.artiste &&
+              newTrack.titre.toLowerCase() === last.titre.toLowerCase() &&
+              newTrack.artiste.toLowerCase() === last.artiste.toLowerCase()) return true;
+          return false;
+        };
+
+        const addTrackToHistory = (track, detectionMethod, synced = false) => {
+          if (isDuplicateTrack(track)) {
+            const last = eveningHistory.value[eveningHistory.value.length - 1];
+            if (last && !last.endedAt) {
+              last.endedAt = new Date().toISOString();
+              last.durationSeconds = Math.floor((new Date(last.endedAt).getTime() - new Date(last.detectedAt).getTime()) / 1000);
+            }
+            pendingSyncCount.value = eveningHistory.value.filter(t => !t.synced).length;
+            saveEveningSession();
+            return { isDuplicate: true, updatedTrack: eveningHistory.value[eveningHistory.value.length - 1] };
+          }
+          const prev = eveningHistory.value[eveningHistory.value.length - 1];
+          if (prev && !prev.endedAt) {
+            prev.endedAt = new Date().toISOString();
+            prev.durationSeconds = Math.floor((new Date(prev.endedAt).getTime() - new Date(prev.detectedAt).getTime()) / 1000);
+          }
+          const newEntry = {
+            id: (window.crypto && window.crypto.randomUUID) ? window.crypto.randomUUID() : Date.now().toString(),
+            titre: track.titre, artiste: track.artiste, album: track.album,
+            genre: track.genre, label: track.label, isrc: track.isrc,
+            confidence: track.confidence, detectedAt: new Date().toISOString(),
+            endedAt: null, durationSeconds: null, detectionMethod, provider: track.provider || null,
+            synced: false,
+            syncAttempts: 0
+          };
+          eveningHistory.value.push(newEntry);
+          pendingSyncCount.value = eveningHistory.value.filter(t => !t.synced).length;
+          saveEveningSession();
+          return { isDuplicate: false, newTrack: newEntry };
+        };
+
+        const syncPendingTracks = () => {
+          const unsynced = eveningHistory.value.filter(t => !t.synced);
+          if (unsynced.length === 0) return Promise.resolve();
+          
+          // Increment sync attempts for each unsynced track
+          unsynced.forEach(t => t.syncAttempts = (t.syncAttempts || 0) + 1);
+          
+          const payload = unsynced.map(t => ({
+            trackId: t.id, titre: t.titre, artiste: t.artiste, album: t.album,
+            genre: t.genre, label: t.label, isrc: t.isrc, confidence: t.confidence,
+            detectedAt: t.detectedAt, endedAt: t.endedAt, durationSeconds: t.durationSeconds,
+            detectionMethod: t.detectionMethod, etablissementId: config.etablissementId
+          }));
+          return api.syncBatch(payload).then(() => {
+            for (let i = 0; i < unsynced.length; i++) {
+              unsynced[i].synced = true;
+              unsynced[i].syncAttempts = 0;
+            }
+            pendingSyncCount.value = 0;
+            saveEveningSession();
+          }).catch(err => {
+            console.warn('Sync failed:', err);
+            pendingSyncCount.value = eveningHistory.value.filter(t => !t.synced).length;
+          });
+        };
+
+        // PATCH 1a + 1b preserved
+        const resetToSearching = (reason) => {
+          console.log('ðŸ”„ resetToSearching:', reason);
+          closeOpenHistoryTrack();
+          currentTrack.value = null;
+          currentTrackStartedAt.value = null;
+          currentTrackElapsed.value = 0;
+          cachedTrackFingerprint = null;
+          fingerprintRefreshCounter = 0;
+          analyzer.clearReference();
+          meydaStore.clearReference();   // â† clear Meyda reference too
+          meydaMfccSim.value = 0;
+          hybridScore.value = 1;
+          firstCaptureReceived = false;
+          lastAudioBlob = null;
+          audioChunks = [];
+          pendingApiTrigger = isMonitoring.value ? 'initial' : null;
+          monitorState.value = 'searching';
+        };
+
+        // AUDIO ENGINE
+        const startAudioCapture = () => {
+          return navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+          }).then(stream => {
+            mediaStream = stream;
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            analyser = audioContext.createAnalyser();
+            try { analyzer.sampleRate = audioContext.sampleRate; } catch (e) {}
+            analyser.fftSize = 256;
+            analyser.smoothingTimeConstant = 0.8;
+            const source = audioContext.createMediaStreamSource(mediaStream);
+            source.connect(analyser);
+
+            // Start Meyda on the same source node
+            startMeyda(source, audioContext);
+
+            const mimeType = 'audio/webm;codecs=opus';
+            mediaRecorder = new window.MediaRecorder(mediaStream, { mimeType });
+
+            webmHeaderChunk = null;
+
+            mediaRecorder.ondataavailable = (e) => {
+              if (!e.data || e.data.size === 0) return;
+              currentBlobChunks.push(e.data);
+              if (webmHeaderChunk === null) {
+                webmHeaderChunk = e.data;
+                console.log("ðŸ“‹ Header WebM capturé:", e.data.size, "octets");
+              }
+              console.log("Chunk reçu:", e.data.size, "octets - Total chunks:", currentBlobChunks.length);
+
+              // Calculate approximate duration from chunk sizes (1500ms intervals)
+              const totalSize = currentBlobChunks.reduce((sum, chunk) => sum + chunk.size, 0);
+              const estimatedDuration = currentBlobChunks.length * 1500;
+
+              if (estimatedDuration >= TARGET_BLOB_DURATION) {
+                // Build blob from header + most recent chunks to reach ~15s
+                const chunksToUse = currentBlobChunks.slice(-10); // Take last 10 chunks (~15s)
+                const blobParts = webmHeaderChunk ? [webmHeaderChunk, ...chunksToUse] : chunksToUse;
+                lastAudioBlob = new Blob(blobParts, { type: 'audio/webm' });
+                audioChunks = chunksToUse.slice(-2); // Keep only last 2 for next blob
+                console.log(" Blob consolidé:", lastAudioBlob.size, "octets (", estimatedDuration, "ms)");
+
+                if (!firstCaptureReceived) {
+                  firstCaptureReceived = true;
+                  console.log(" Premier blob consolidé reçu -> lancement identification");
+                  performApiCheck('initial');
+                } else if (pendingApiTrigger && !isApiCallInProgress) {
+                  const trigger = pendingApiTrigger;
+                  pendingApiTrigger = null;
+                  console.log(' Blob frais disponible -> lancement identification immédiat:', trigger);
+                  performApiCheck(trigger);
+                }
+              }
+            };
+
+            mediaRecorder.start(1500);
+            analysisTimerId = setInterval(runLocalAnalysis, ANALYSIS_INTERVAL);
+            return nextTick();
+          }).then(() => {
+            drawWaveform();
+          }).catch(err => {
+            errorMessage.value = 'Micro indisponible: ' + err.message;
+            throw err;
+          });
+        };
+
+        const stopAudioCapture = () => {
+          if (analysisTimerId) { clearInterval(analysisTimerId); analysisTimerId = null; }
+          if (animFrameId) { cancelAnimationFrame(animFrameId); animFrameId = null; }
+          if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+            try { mediaRecorder.stop(); } catch (e) {}
+          }
+          stopMeyda();   // â† stop Meyda before closing audioContext
+          if (mediaStream) {
+            const tracks = mediaStream.getTracks();
+            for (let i = 0; i < tracks.length; i++) tracks[i].stop();
+            mediaStream = null;
+          }
+          if (audioContext) {
+            audioContext.close().catch(() => {});
+            audioContext = null;
+          }
+          analyser = null;
+          audioChunks = [];
+        };
+
+        const closeOpenHistoryTrack = () => {
+          const last = eveningHistory.value[eveningHistory.value.length - 1];
+          if (last && !last.endedAt) {
+            last.endedAt = new Date().toISOString();
+            last.durationSeconds = Math.floor((new Date(last.endedAt).getTime() - new Date(last.detectedAt).getTime()) / 1000);
+            pendingSyncCount.value = eveningHistory.value.filter(t => !t.synced).length;
+            saveEveningSession();
+          }
+        };
+
+        const setCurrentAudioReference = () => {
+          const refSpectrum = analyzer.getAverageSpectrum();
+          if (refSpectrum) analyzer.setReference(refSpectrum);
+        };
+
+        // ===== CORE LOGIC =====
+        const runLocalAnalysis = () => {
+          if (!analyser || !isMonitoring.value) return;
+          const sample = analyzer.analyze(analyser);
+          analyzer.addSample(sample);
+
+          if (monitorState.value === 'locked') {
+            const result = analyzer.checkForChange();
+
+            // --- HYBRID: blend Meyda into the change decision ---
+            const hybrid = computeHybridChange(result);
+            spectralStability.value = hybridScore.value;
+
+            console.log('ðŸ”’ Mode locked - Stabilité hybride:', hybridScore.value.toFixed(2),
+                        'SpectralScore:', result.changeScore,
+                        'MeydaSim:', hybrid.meydaSim ? (hybrid.meydaSim*100).toFixed(1) + '%' : 'n/a');
+
+            try {
+              const strongSignals = result.signals ? Object.values(result.signals).filter(s => s >= 0.55).length : 0;
+              if (hybrid.hybridChanged && !isApiCallInProgress && !pendingApiTrigger) {
+                console.log('ðŸš¨ Changement hybride fort détecté en locked -> tentative de reconnaissance locale avant API');
+                monitorState.value = 'transition';
+                if (lockTimerId) { clearTimeout(lockTimerId); lockTimerId = null; }
+
+                const localCheck = searchLocalDatabaseMatch();
+                if (localCheck) {
+                  console.log('âœ… Reconnaissance locale confirme la mÃªme musique à partir de la base locale:',
+                              'sim=' + (localCheck.combinedSim*100).toFixed(1) + '%',
+                              'energyDelta=' + localCheck.energyDelta.toFixed(3));
+                  const localTrack = Object.assign({}, localCheck.track, { detectionMethod: 'local_db' });
+                  const res = addTrackToHistory(localTrack, 'local_db');
+                  transitionToLocked(localTrack);
+                  return;
+                }
+
+                console.log('Reconnaissance locale impossible ou échec local, passage à ARCCloud');
+                if (lastAudioBlob) {
+                  console.log(' Blob déjà disponible -> envoi immédiat local_change');
+                  performApiCheck('local_change');
+                } else {
+                  pendingApiTrigger = 'local_change';
+                }
+              }
+            } catch (e) {}
+          }
+          else if (monitorState.value === 'searching' || monitorState.value === 'transition') {
+            const result = analyzer.checkForChange();
+            const hybrid = computeHybridChange(result);
+            spectralStability.value = hybridScore.value;
+
+            if (result.silenceDetected) {
+              console.log('Silence détecté, retour en recherche...');
+              closeOpenHistoryTrack();
+              currentTrack.value = null;
+              currentTrackStartedAt.value = null;
+              currentTrackElapsed.value = 0;
+              lastAudioBlob = null;
+              audioChunks = [];
+              firstCaptureReceived = false;
+              pendingApiTrigger = null;
+              analyzer.clearReference();
+              meydaStore.clearReference();
+              monitorState.value = 'searching';
+            }
+            else if (monitorState.value === 'searching' && hybrid.hybridChanged && !isApiCallInProgress && !pendingApiTrigger) {
+              console.log('Changement audio hybride détecté en recherche, score:', hybrid.hybridChangeScore,
+                          'meyda:', hybrid.meydaSim ? (hybrid.meydaSim*100).toFixed(1)+'%' : 'n/a');
+              monitorState.value = 'transition';
+              if (lastAudioBlob) {
+                console.log(' Blob déjà disponible -> envoi immédiat search_change');
+                performApiCheck('search_change');
+              } else {
+                pendingApiTrigger = 'search_change';
+              }
+            }
+          }
+        };
+
+        const performApiCheck = (triggerMethod) => {
+          console.log("performApiCheck", triggerMethod, "state:", monitorState.value, "blob:", !!lastAudioBlob);
+          
+          // Prevent API spam for non-initial triggers if API is already in progress
+          if (isApiCallInProgress && triggerMethod !== 'initial') {
+            console.log('⏳ API déjà en cours pour', triggerMethod, '- Ignoré pour éviter les doublons');
+            return Promise.resolve();
+          }
+          
+          // Capture fingerprint BEFORE API call to ensure it matches the audio being sent
+          const currentFingerprint = {
+            spectrum: analyzer.getAverageSpectrum(),
+            mfcc: analyzer.getAverageMFCC(),
+            chroma: analyzer.getAverageChroma(),
+            energy: analyzer.getAverageEnergy(),
+            capturedAt: Date.now()
+          };
+
+          const localMatch = searchLocalDatabaseMatch();
+          if (localMatch) {
+            // Check if this is the same as the last API track to prevent duplicates
+            if (lastApiTrack && (
+              (lastApiTrack.isrc && localMatch.track.isrc && lastApiTrack.isrc === localMatch.track.isrc) ||
+              (lastApiTrack.titre === localMatch.track.titre && lastApiTrack.artiste === localMatch.track.artiste)
+            )) {
+              console.log('✅ LocalDB confirme le dernier track API - Pas de doublon');
+              return Promise.resolve();
+            }
+            console.log('✅ Local DB match trouvé, utilisation de la piste locale avant appel ARCCloud',
+                        'sim=' + (localMatch.combinedSim*100).toFixed(1) + '%',
+                        'energyDelta=' + localMatch.energyDelta.toFixed(3));
+            const localTrack = Object.assign({}, localMatch.track, { detectionMethod: 'local_db' });
+            const res = addTrackToHistory(localTrack, 'local_db');
+            transitionToLocked(localTrack);
+            lastApiTrack = localTrack;  // Store for duplicate prevention
+            return Promise.resolve();
+          }
+
+          if (!lastAudioBlob && audioChunks.length === 0) {
+            console.log("En attente du premier blob consolidé...");
+            monitorState.value = 'searching';
+            return Promise.resolve();
+          }
+
+          // Build a fresh blob from the most recent chunks + header to avoid re-sending an old capture
+          let blobToSend = lastAudioBlob;
+          try {
+            if (audioChunks.length > 0) {
+              const recent = firstCaptureReceived ? audioChunks.slice(-2) : audioChunks.slice();
+              const parts = webmHeaderChunk ? [webmHeaderChunk, ...recent] : recent;
+              blobToSend = new Blob(parts, { type: 'audio/webm' });
+              // update lastAudioBlob so subsequent logs/use see the fresh blob
+              lastAudioBlob = blobToSend;
+              // keep only the most recent non-header chunks
+              const nonHeaderChunks = audioChunks.filter(c => c !== webmHeaderChunk);
+              audioChunks = nonHeaderChunks.slice(-2);
+            }
+          } catch (e) {
+            console.warn('Blob rebuild failed:', e);
+          }
+
+          isApiCallInProgress = true;
+          console.log("Envoi API", blobToSend ? blobToSend.size : 0, "octets");
+
+          return api.identify(blobToSend).then(response => {
+            console.log("Réponse API :", response);
+
+            if (!response || !response.success) {
+              console.log('API a échoué');
+              if (triggerMethod === 'recheck_change' || triggerMethod === 'local_change') {
+                resetToSearching('api_failed_recheck');
+              } else {
+                currentTrack.value = null; currentTrackStartedAt.value = null;
+                setCurrentAudioReference(); meydaStore.clearReference();
+                pendingApiTrigger = null; lastAudioBlob = null; audioChunks = [];
+                monitorState.value = 'searching';
+              }
+              return;
+            }
+
+            if (response.duplicate) {
+              console.log('âœ… Backend confirme: mÃªme musique (doublon ignoré)');
+              if (triggerMethod === 'recheck_change' || triggerMethod === 'local_change') {
+                console.log('✅ Recheck confirmé - Même musique, reste verrouillé');
+                monitorState.value = 'locked';
+                if (lockTimerId) clearTimeout(lockTimerId);
+                lockTimerId = setTimeout(() => performAutoUnlockCheck(), AUTO_UNLOCK_INTERVAL);
+              } else {
+                const refSpectrum = analyzer.getAverageSpectrum();
+                analyzer.setReference(refSpectrum);
+                meydaStore.captureReference();
+                monitorState.value = 'locked';
+              }
+              return;
+            }
+
+            if (response.rejected && response.reason === 'low_confidence') {
+              console.log('âš ï¸ Backend rejeté: confiance trop faible');
+              if (triggerMethod === 'recheck_change' || triggerMethod === 'local_change') {
+                resetToSearching('low_confidence_recheck');
+              } else {
+                currentTrack.value = null; currentTrackStartedAt.value = null;
+                setCurrentAudioReference(); meydaStore.clearReference();
+                pendingApiTrigger = null; lastAudioBlob = null; audioChunks = [];
+                monitorState.value = 'searching';
+              }
+              return;
+            }
+
+            if (response.statut !== 'identified' || !response.resultat) {
+              console.log('â„¹ï¸ Pas de correspondance trouvée');
+              if (triggerMethod === 'recheck_change' || triggerMethod === 'local_change') {
+                resetToSearching('no_match_recheck');
+              } else {
+                currentTrack.value = null; currentTrackStartedAt.value = null;
+                setCurrentAudioReference(); meydaStore.clearReference();
+                pendingApiTrigger = null; lastAudioBlob = null; audioChunks = [];
+                monitorState.value = 'searching';
+              }
+              return;
+            }
+
+            if (response.resultat.confidence < MIN_CONFIDENCE) {
+              console.log('âš ï¸ Frontend rejeté: confiance trop faible (' + response.resultat.confidence + ')');
+              if (triggerMethod === 'recheck_change' || triggerMethod === 'local_change') {
+                resetToSearching('low_confidence_frontend_recheck');
+              } else {
+                currentTrack.value = null; currentTrackStartedAt.value = null;
+                setCurrentAudioReference(); meydaStore.clearReference();
+                pendingApiTrigger = null; lastAudioBlob = null; audioChunks = [];
+                monitorState.value = 'searching';
+              }
+              return;
+            }
+
+            const track = Object.assign({}, response.resultat, {
+              confidence: response.resultat.confidence || 0.85,
+              provider: response.provider || null,
+              diffusionId: response.diffusion?.id || null,
+              captureId: response.captureId || null
+            });
+
+            // Check if this is the same as lastApiTrack to prevent duplicates
+            if (lastApiTrack && (
+              (lastApiTrack.isrc && track.isrc && lastApiTrack.isrc === track.isrc) ||
+              (lastApiTrack.titre === track.titre && lastApiTrack.artiste === track.artiste)
+            )) {
+              console.log('✅ API retourne le même track que précédemment - Ignoré pour éviter les doublons');
+              return;
+            }
+
+            // Store fingerprint captured BEFORE API call (matches the audio sent)
+            localTrackDatabase.addOrUpdateEntry(track, currentFingerprint);
+            lastApiTrack = track;  // Store for duplicate prevention
+
+            if (triggerMethod === 'recheck_change' || triggerMethod === 'local_change') {
+              const isSameTrack = (currentTrack.value &&
+                currentTrack.value.isrc && track.isrc && currentTrack.value.isrc === track.isrc) ||
+                (currentTrack.value && currentTrack.value.titre === track.titre && currentTrack.value.artiste === track.artiste);
+
+              if (isSameTrack) {
+                console.log('✅ API confirme: même musique, reste verrouillé');
+                monitorState.value = 'locked';
+                const refSpectrum = currentFingerprint.spectrum;
+                cachedTrackFingerprint = {
+                  titre: track.titre, artiste: track.artiste, isrc: track.isrc,
+                  spectrum: refSpectrum ? Float32Array.from(refSpectrum) : null,
+                  mfcc: currentFingerprint.mfcc ? Float32Array.from(currentFingerprint.mfcc) : null,
+                  chroma: currentFingerprint.chroma ? Float32Array.from(currentFingerprint.chroma) : null,
+                  energy: currentFingerprint.energy, capturedAt: Date.now()
+                };
+                meydaStore.captureReference();
+                fingerprintRefreshCounter = 0;
+                if (lockTimerId) clearTimeout(lockTimerId);
+                lockTimerId = setTimeout(() => performAutoUnlockCheck(), AUTO_UNLOCK_INTERVAL);
+              } else {
+                console.log('🎵 Nouvelle musique détectée pendant recheck!');
+                const res = addTrackToHistory(track, triggerMethod, false);
+                transitionToLocked(track);
+                if (!res.isDuplicate && isOnline.value) setTimeout(syncPendingTracks, 1000);
+              }
+            } else {
+              console.log('🎵 Nouvelle musique confirmée:', track.titre);
+              const res = addTrackToHistory(track, triggerMethod, false);
+              transitionToLocked(track);
+              if (!res.isDuplicate && isOnline.value) setTimeout(syncPendingTracks, 1000);
+            }
+          }).catch(err => {
+            console.warn('API Check failed:', err);
+            if (triggerMethod === 'recheck_change' || triggerMethod === 'local_change') {
+              resetToSearching('network_error_recheck');
+            } else {
+              currentTrack.value = null; currentTrackStartedAt.value = null;
+              setCurrentAudioReference(); meydaStore.clearReference();
+              pendingApiTrigger = null; lastAudioBlob = null; audioChunks = [];
+              monitorState.value = 'searching';
+            }
+          }).finally(() => {
+            isApiCallInProgress = false;
+          });
+        };
+
+        const transitionToLocked = (track) => {
+          monitorState.value = 'locked';
+          currentTrack.value = track;
+          currentTrackStartedAt.value = Date.now();
+          fingerprintRefreshCounter = 0;
+
+          const refSpectrum = analyzer.getAverageSpectrum();
+          analyzer.setReference(refSpectrum);
+
+          // Capture Meyda reference at lock time
+          meydaStore.captureReference();
+
+          const mfcc = analyzer.getAverageMFCC();
+          const chroma = analyzer.getAverageChroma();
+          cachedTrackFingerprint = {
+            titre: track.titre, artiste: track.artiste, isrc: track.isrc,
+            spectrum: refSpectrum ? Float32Array.from(refSpectrum) : null,
+            mfcc: mfcc ? Float32Array.from(mfcc) : null,
+            chroma: chroma ? Float32Array.from(chroma) : null,
+            energy: analyzer.getAverageEnergy(), capturedAt: Date.now()
+          };
+
+          lastComparisonTime = Date.now();
+          console.log('ðŸ”’ Verrouillé sur:', track.titre, '- Empreinte SpectralAnalyzer + Meyda sauvegardées');
+
+          if (lockTimerId) clearTimeout(lockTimerId);
+          lockTimerId = setTimeout(() => {
+            console.log('â°', AUTO_UNLOCK_INTERVAL/1000, 'secondes écoulées, déverrouillage et re-vérification...');
+            performAutoUnlockCheck();
+          }, AUTO_UNLOCK_INTERVAL);
+        };
+
+        const getCurrentAudioFingerprint = () => {
+          const spectrum = analyzer.getAverageSpectrum();
+          const mfcc = analyzer.getAverageMFCC();
+          const chroma = analyzer.getAverageChroma();
+          const energy = analyzer.getAverageEnergy();
+          if (!spectrum && !mfcc && !chroma) return null;
+          return { spectrum, mfcc, chroma, energy };
+        };
+
+        const searchLocalDatabaseMatch = () => {
+          const current = getCurrentAudioFingerprint();
+          if (!current) return null;
+          return localTrackDatabase.findBestMatch(current);
+        };
+
+        const performAutoUnlockCheck = () => {
+          if (!isMonitoring.value || !cachedTrackFingerprint) return;
+
+          // Cooldown check: prevent too frequent unlock checks
+          const now = Date.now();
+          if (now - lastUnlockCheck < AUTO_UNLOCK_INTERVAL) {
+            console.log('⏳ Auto-unlock en cooldown - Ignoré');
+            return;
+          }
+          lastUnlockCheck = now;
+
+          // PATCH 2a preserved
+          if (isApiCallInProgress) {
+            console.log('⏳ Auto-unlock reporté: appel API en cours');
+            if (lockTimerId) clearTimeout(lockTimerId);
+            lockTimerId = setTimeout(() => performAutoUnlockCheck(), 3000);
+            return;
+          }
+
+          console.log(' Début de la vérification auto-unlock...');
+
+          const currentSpectrum = analyzer.getAverageSpectrum();
+          const currentEnergy = analyzer.getAverageEnergy();
+          const currentMFCC = analyzer.getAverageMFCC();
+          const currentChroma = analyzer.getAverageChroma();
+
+          if (!currentSpectrum && !currentMFCC && !currentChroma) {
+            console.log('Pas assez de données, reprogramme');
+            if (lockTimerId) clearTimeout(lockTimerId);
+            lockTimerId = setTimeout(() => performAutoUnlockCheck(), AUTO_UNLOCK_INTERVAL);
+            return;
+          }
+
+          // --- Original SpectralAnalyzer fingerprint score ---
+          const weights = { spectrum: 0.5, mfcc: 0.3, chroma: 0.15, energy: 0.05 };
+          let totalWeight = 0, scoreSum = 0;
+
+          if (cachedTrackFingerprint.spectrum && currentSpectrum) {
+            const sim = analyzer.cosineSimilarity(cachedTrackFingerprint.spectrum, currentSpectrum);
+            scoreSum += sim * weights.spectrum; totalWeight += weights.spectrum;
+            console.log('spectrum sim:', sim.toFixed(3));
+          }
+          if (cachedTrackFingerprint.mfcc && currentMFCC) {
+            const sim = analyzer.cosineSimilarity(cachedTrackFingerprint.mfcc, currentMFCC);
+            scoreSum += sim * weights.mfcc; totalWeight += weights.mfcc;
+            console.log('mfcc sim:', sim.toFixed(3));
+          }
+          if (cachedTrackFingerprint.chroma && currentChroma) {
+            const sim = analyzer.cosineSimilarity(cachedTrackFingerprint.chroma, currentChroma);
+            scoreSum += sim * weights.chroma; totalWeight += weights.chroma;
+            console.log('chroma sim:', sim.toFixed(3));
+          }
+
+          const spectralCombined = totalWeight > 0 ? scoreSum / totalWeight : 0;
+          const energyDelta = cachedTrackFingerprint.energy
+            ? Math.abs(currentEnergy - cachedTrackFingerprint.energy) / Math.max(cachedTrackFingerprint.energy, 0.05)
+            : 0;
+
+          // --- Hybrid decision: blend Meyda into fingerprint comparison ---
+          const hybridResult = computeHybridFingerprintSim(spectralCombined);
+
+          console.log('ðŸ“Š Spectral combined:', spectralCombined.toFixed(3),
+                      '| Meyda sim:', hybridResult.meydaSim ? (hybridResult.meydaSim*100).toFixed(1)+'%' : 'n/a',
+                      '| Hybrid:', (hybridResult.combinedSim*100).toFixed(1)+'%',
+                      '| Î”énergie:', energyDelta.toFixed(3),
+                      '| isSame:', hybridResult.isSameMusic);
+
+          const isSameMusic = hybridResult.isSameMusic && energyDelta <= ENERGY_THRESHOLD;
+
+          if (isSameMusic) {
+            console.log('âœ… Empreinte hybride identique confirmée - MÃªme musique continue');
+            monitorState.value = 'locked';
+
+            fingerprintRefreshCounter++;
+            if (fingerprintRefreshCounter >= FINGERPRINT_REFRESH_CYCLES) {
+              console.log('ðŸ”„ RafraÃ®chissement empreinte SpectralAnalyzer + Meyda (cycle', fingerprintRefreshCounter, ')');
+              cachedTrackFingerprint.spectrum = currentSpectrum ? Float32Array.from(currentSpectrum) : cachedTrackFingerprint.spectrum;
+              cachedTrackFingerprint.mfcc     = currentMFCC ? Float32Array.from(currentMFCC) : cachedTrackFingerprint.mfcc;
+              cachedTrackFingerprint.chroma   = currentChroma ? Float32Array.from(currentChroma) : cachedTrackFingerprint.chroma;
+              cachedTrackFingerprint.energy   = currentEnergy;
+              cachedTrackFingerprint.capturedAt = Date.now();
+              if (currentSpectrum) analyzer.setReference(currentSpectrum);
+              meydaStore.captureReference();   // â† refresh Meyda reference too
+              fingerprintRefreshCounter = 0;
+              console.log('✅ Empreinte hybride rafraîchie');
+            }
+
+            if (lockTimerId) clearTimeout(lockTimerId);
+            lockTimerId = setTimeout(() => performAutoUnlockCheck(), AUTO_UNLOCK_INTERVAL);
+          } else {
+            console.log('Empreinte hybride différente - Lancement identification API');
+            monitorState.value = 'transition';
+            if (lastAudioBlob) {
+              console.log(' Blob déjà disponible -> envoi immédiat recheck_change');
+              performApiCheck('recheck_change');
+            } else {
+              pendingApiTrigger = 'recheck_change';
+            }
+          }
+        };
+
+        const drawWaveform = () => {
+          if (!waveformCanvas.value || !analyser) return;
+          const canvas = waveformCanvas.value;
+          const ctx = canvas.getContext('2d');
+          canvas.width = canvas.offsetWidth * 2;
+          canvas.height = canvas.offsetHeight * 2;
+          const bufferLength = analyser.frequencyBinCount;
+          const dataArray = new Uint8Array(bufferLength);
+          const draw = () => {
+            if (!isMonitoring.value) return;
+            animFrameId = requestAnimationFrame(draw);
+            analyser.getByteFrequencyData(dataArray);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const barW = canvas.width / bufferLength * 2;
+            let x = 0;
+            for (let i = 0; i < bufferLength; i++) {
+              const h = (dataArray[i] / 255) * canvas.height;
+              const hue = (i / bufferLength) * 60 + 260;
+              ctx.fillStyle = 'hsla(' + hue + ', 80%, 65%, 0.8)';
+              ctx.fillRect(x, canvas.height - h, barW - 1, h);
+              x += barW;
+            }
+          };
+          draw();
+        };
+
+        // CONTROLS
+        const toggleMonitoring = () => {
+          if (isMonitoring.value) { stopMonitoring(); return Promise.resolve(); }
+          else return startMonitoring();
+        };
+
+        const startMonitoring = () => {
+          errorMessage.value = '';
+          saveConfig();
+          loadEveningSession();
+          if (!sessionStartTime.value) { sessionStartTime.value = Date.now(); saveEveningSession(); }
+
+          const lastOpen = eveningHistory.value.find(t => !t.endedAt);
+          if (lastOpen) {
+            lastOpen.endedAt = new Date().toISOString();
+            lastOpen.durationSeconds = Math.floor((new Date(lastOpen.endedAt).getTime() - new Date(lastOpen.detectedAt).getTime()) / 1000);
+          }
+
+          firstCaptureReceived = false;
+          lastAudioBlob = null;
+          pendingApiTrigger = null;
+          audioChunks = [];
+          currentBlobChunks = [];
+          cachedTrackFingerprint = null;
+          fingerprintRefreshCounter = 0;
+          lastApiTrack = null;
+          lastUnlockCheck = 0;
+          meydaStore.reset();
+          meydaMfccSim.value = 0;
+          hybridScore.value = 1;
+          if (lockTimerId) { clearTimeout(lockTimerId); lockTimerId = null; }
+
+          return startAudioCapture().then(() => {
+            isMonitoring.value = true;
+            monitorState.value = 'searching';
+            lastApiCallTime = Date.now();
+            sessionTimerId = setInterval(() => {
+              sessionDuration.value = Math.floor((Date.now() - sessionStartTime.value) / 1000);
+              if (currentTrackStartedAt.value) currentTrackElapsed.value = Math.floor((Date.now() - currentTrackStartedAt.value) / 1000);
+            }, 1000);
+            sessionDuration.value = Math.floor((Date.now() - sessionStartTime.value) / 1000);
+          }).catch(err => {
+            errorMessage.value = err.message || 'Erreur de démarrage';
+            isMonitoring.value = false;
+            monitorState.value = 'idle';
+          });
+        };
+
+        const stopMonitoring = () => {
+          if (currentTrack.value) {
+            const last = eveningHistory.value[eveningHistory.value.length - 1];
+            if (last && !last.endedAt) {
+              last.endedAt = new Date().toISOString();
+              last.durationSeconds = Math.floor((new Date(last.endedAt).getTime() - new Date(last.detectedAt).getTime()) / 1000);
+            }
+          }
+
+          stopAudioCapture();   // also calls stopMeyda()
+
+          if (sessionTimerId) { clearInterval(sessionTimerId); sessionTimerId = null; }
+          if (searchTimerId) { clearInterval(searchTimerId); searchTimerId = null; }
+          if (lockTimerId) { clearTimeout(lockTimerId); lockTimerId = null; }
+
+          isMonitoring.value = false;
+          monitorState.value = 'idle';
+          currentTrack.value = null;
+          currentTrackElapsed.value = 0;
+          spectralStability.value = 1;
+          hybridScore.value = 1;
+          meydaMfccSim.value = 0;
+          analyzer.reset();
+          cachedTrackFingerprint = null;
+          fingerprintRefreshCounter = 0;
+          lastApiTrack = null;
+          lastUnlockCheck = 0;
+
+          saveEveningSession();
+          if (isOnline.value && pendingSyncCount.value > 0) setTimeout(syncPendingTracks, 500);
+
+          sessionStartTime.value = null;
+          sessionDuration.value = 0;
+        };
+
+        const exportHistory = () => {
+          const data = {
+            exportedAt: new Date().toISOString(),
+            etablissementId: config.etablissementId,
+            session: {
+              startTime: sessionStartTime.value ? new Date(sessionStartTime.value).toISOString() : null,
+              duration: sessionDuration.value,
+              apiCalls: apiCallCount.value,
+              trackCount: eveningHistory.value.length
+            },
+            tracks: eveningHistory.value
+          };
+          const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'songfinder_session_' + new Date().toISOString().slice(0,10) + '.json';
+          a.click();
+          URL.revokeObjectURL(url);
+        };
+
+        const handleLogin = () => {
+          loadingAuth.value = true; authError.value = '';
+          return api.login(loginForm.email, loginForm.password).then((data) => {
+            user.value = authStorage.getUser();
+            isAuthenticated.value = true;
+            if (!config.etablissementId && data.user?.etablissementId) {
+              config.etablissementId = data.user.etablissementId;
+              saveConfig();
+            }
+            loginForm.email = ''; loginForm.password = '';
+            loadingAuth.value = false;
+          }).catch(err => {
+            authError.value = err.message;
+            loadingAuth.value = false;
+          });
+        };
+
+        const handleLogout = () => {
+          if (isMonitoring.value) stopMonitoring();
+          authStorage.clear();
+          isAuthenticated.value = false;
+          user.value = null;
+        };
+
+        onMounted(() => {
+          const tokens = authStorage.getTokens();
+          if (tokens && tokens.accessToken && !tokens.expired) {
+            isAuthenticated.value = true;
+            user.value = tokens.user;
+            if (!config.etablissementId && tokens.user?.etablissementId) {
+              config.etablissementId = tokens.user.etablissementId;
+              saveConfig();
+            }
+          }
+          window.addEventListener('online', () => {
+            isOnline.value = true;
+            if (isMonitoring.value) setTimeout(syncPendingTracks, 1000);
+          });
+          window.addEventListener('offline', () => { isOnline.value = false; });
+        });
+
+        onUnmounted(() => {
+          if (isMonitoring.value) stopMonitoring();
+          if (lockTimerId) { clearTimeout(lockTimerId); lockTimerId = null; }
+        });
+
+        return {
+          isAuthenticated, loadingAuth, authError, loginForm, user, userEmail, userInitials,
+          handleLogin, handleLogout,
+          showSettings, isOnline, errorMessage, waveformCanvas, config,
+          isMonitoring, monitorState, sessionDuration, currentTrack, currentTrackElapsed,
+          eveningHistory, apiCallCount, pendingSyncCount, spectralStability,
+          canToggleMonitoring, spectralStabilityClass,
+          toggleMonitoring, exportHistory,
+          meydaReady, meydaMfccSim, hybridScore, meydaLive,
+          formatHMS, formatTime, formatCountdown
+        };
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>
+
+
